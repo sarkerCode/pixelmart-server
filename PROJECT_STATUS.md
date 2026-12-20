@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S7 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C6 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S7** — `feat(server): add user profile admin users and imgbb proxy` (`GET/PATCH /api/users/me` whitelist, public seller profile, admin list/role/status with last-active-admin guard, ImgBB proxy with magic-byte validation + 4MB limit; 29/29 live checks pass — committed this session, see `git log`).
+- **C6** (client) — `feat(client): implement registration with imgbb upload` (`4ca8335` in `pixelmart-client`: `/register` with zod rules, client photo compression, sign-up → ImgBB proxy → profile patch flow; also aligned server `minPasswordLength: 6`. Live sequence 14/14 pass). See client `PROJECT_STATUS.md`.
+- **S7** — `feat(server): add user profile admin users and imgbb proxy` (`ec67f8e`: `GET/PATCH /api/users/me` whitelist, public seller profile, admin list/role/status with last-active-admin guard, ImgBB proxy with magic-byte validation + 4MB limit; 29/29 live checks pass).
 - **S6** — `feat(server): add jwt verification and rbac middleware` (`59fc1f3`: JWKS `verifyToken` + DB-current role/status, buyer/seller/admin guards, ownership helpers, README/ARCHITECTURE auth docs; verified with a real C5 JWT).
 - **C5** (client) — `feat(client): integrate better auth with mongodb adapter` (`16ce6b3` in `pixelmart-client`: Better Auth server (Mongo adapter, email/password, JWT plugin, role/status `input:false` defaults), `[...all]` route, JWT client plugin; live-verified sign-up defaults + `/api/auth/token` + `/api/auth/jwks`, stored `_id` is ObjectId-kind). See client `PROJECT_STATUS.md`.
 - **C4** (client) — `feat(client): add api layer providers and global state pages` (`9d2dcde` in `pixelmart-client`: typed `lib/api.ts` + `ApiError`, shared types, QueryClient/Toaster providers, global loading/error/not-found, `/unauthorized`).
@@ -20,7 +21,7 @@ Last updated: 2026-12-20 (S7 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **C6** (client, per master execution order `… → S7 → C6 → C7 → S8 → …`) — `feat(client): implement registration with imgbb upload` (depends on the S7 proxy implemented here; no new server secret). Next server step after C7 is S8 (categories).
+- **C7** (client, per master execution order `… → C6 → C7 → S8 → …`) — `feat(client): implement login google auth and redirects`. ⚠️ **Gate:** owner adds `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` to client `.env.local` (never in chat). Next server step after C7 is S8 (categories).
 
 ## Step checklist
 
@@ -189,4 +190,4 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 - Exact commit message for this step: `feat(server): add user profile admin users and imgbb proxy`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: C6 (client) only, then STOP.
+- Next step: C7 (client) only, then STOP — gated on owner adding Google OAuth keys to client `.env.local`.
