@@ -80,6 +80,13 @@ Until at least one of them is set, protected routes fail closed with the
 
 - `GET /api/health` — `{ success, data: { status, database, timestamp } }`;
   200 only when MongoDB is connected, otherwise 503 degraded.
+- `GET /api/users/me`, `PATCH /api/users/me` (auth; whitelist
+  name/phone/bio/image only — role/status/email can never be self-set).
+- `GET /api/users/sellers/:id` (public seller profile; approved-product count).
+- `GET /api/users`, `PATCH /api/users/:id/role`, `PATCH /api/users/:id/status`
+  (admin; pagination + search; last active admin cannot be demoted/blocked).
+- `POST /api/uploads/imgbb` (auth; multipart `image` ≤4MB, sniffed
+  jpeg/png/gif/webp/bmp, server-only ImgBB key, returns hosted URLs only).
 
-Everything else (users, categories, products, orders, payments, …) lands
-in the S7+ steps of `DEVELOPMENT_ROADMAP.md`.
+Everything else (categories, products, orders, payments, …) lands in the
+S8+ steps of `DEVELOPMENT_ROADMAP.md`.

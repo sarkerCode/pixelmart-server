@@ -8,6 +8,8 @@ import {
 import { corsMiddleware } from "./middleware/cors";
 import { requestLogger } from "./middleware/logger";
 import { securityHeaders } from "./middleware/security";
+import { uploadRouter } from "./modules/upload/upload.routes";
+import { userRouter } from "./modules/user/user.routes";
 
 const app = express();
 
@@ -40,6 +42,9 @@ app.get("/api/health", (_req, res) => {
     },
   });
 });
+
+app.use("/api/users", userRouter);
+app.use("/api/uploads", uploadRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

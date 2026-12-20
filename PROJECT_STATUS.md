@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S6 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S7 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S6** — `feat(server): add jwt verification and rbac middleware` (JWKS `verifyToken` + DB-current role/status, buyer/seller/admin guards, ownership helpers, README/ARCHITECTURE auth docs; verified with a real C5 JWT — committed this session, see `git log`).
+- **S7** — `feat(server): add user profile admin users and imgbb proxy` (`GET/PATCH /api/users/me` whitelist, public seller profile, admin list/role/status with last-active-admin guard, ImgBB proxy with magic-byte validation + 4MB limit; 29/29 live checks pass — committed this session, see `git log`).
+- **S6** — `feat(server): add jwt verification and rbac middleware` (`59fc1f3`: JWKS `verifyToken` + DB-current role/status, buyer/seller/admin guards, ownership helpers, README/ARCHITECTURE auth docs; verified with a real C5 JWT).
 - **C5** (client) — `feat(client): integrate better auth with mongodb adapter` (`16ce6b3` in `pixelmart-client`: Better Auth server (Mongo adapter, email/password, JWT plugin, role/status `input:false` defaults), `[...all]` route, JWT client plugin; live-verified sign-up defaults + `/api/auth/token` + `/api/auth/jwks`, stored `_id` is ObjectId-kind). See client `PROJECT_STATUS.md`.
 - **C4** (client) — `feat(client): add api layer providers and global state pages` (`9d2dcde` in `pixelmart-client`: typed `lib/api.ts` + `ApiError`, shared types, QueryClient/Toaster providers, global loading/error/not-found, `/unauthorized`).
 - **C3** (client) — `feat(client): add public and dashboard app shells` (`4931660` in `pixelmart-client`: public Navbar/Footer route-group shell, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms; typecheck/lint/build pass).
@@ -19,7 +20,7 @@ Last updated: 2026-12-20 (S6 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **S7** — `feat(server): add user profile admin users and imgbb proxy` (per master execution order `… → S6 → S7 → C6 → …`): `GET/PATCH /api/users/me` (name/phone/bio/image whitelist), public seller profile, admin user list/role/block (last-admin guard), `POST /api/uploads/imgbb` server-side proxy. ⚠️ **Gate:** owner must provide `IMGBB_API_KEY` locally in server `.env` (never in chat) before the ImgBB part; ask and stop that integration if missing.
+- **C6** (client, per master execution order `… → S7 → C6 → C7 → S8 → …`) — `feat(client): implement registration with imgbb upload` (depends on the S7 proxy implemented here; no new server secret). Next server step after C7 is S8 (categories).
 
 ## Step checklist
 
@@ -29,7 +30,7 @@ Last updated: 2026-12-20 (S6 session). Canonical plan: `C:\Users\RuKu\.opencode\
 - [x] S4 — CORS allowlist, security headers, logging, central error/404 JSON
 - [x] S5 — models + indexes
 - [x] S6 — JWT (JWKS/`jose`) + RBAC middleware (depends C5 live)
-- [ ] S7 — users/admin + ImgBB proxy ⚠️ `IMGBB_API_KEY`
+- [x] S7 — users/admin + ImgBB proxy (owner `IMGBB_API_KEY` provided locally)
 - [ ] S8 — categories API
 - [ ] S9 — seller application workflow
 - [ ] S10 — seller products + Blob token endpoint ⚠️ gate: `BLOB_READ_WRITE_TOKEN`
@@ -46,7 +47,16 @@ Last updated: 2026-12-20 (S6 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S6
+## Files changed at S7
+
+- `src/modules/user/user.controller.ts` — DTO mapper (safe fields only, `_id`→`id` string) + handlers: `getMe`; `updateMe` (zod whitelist **name/phone/bio/image only** — role/status/email in the body are stripped and can never self-assign; empty-after-whitelist → 400; phone/bio/image `null`/"" clears to null); `getPublicSeller` (role=seller only else 404, hides email/phone, adds approved `productCount`); `listUsers` (admin; page/pageSize≤100/search-escaped-name-email-phone/optional role+status filters; `{users, pagination:{total,page,pageSize,totalPages}}`, newest first); `changeUserRole` / `changeUserStatus` (admin; zod enums; **last-active-admin guard** — the final active admin cannot be demoted or blocked, 400; other admins only). Invalid/nonexistent ids → 404 (no CastError leaks).
+- `src/modules/user/user.routes.ts` — `GET/PATCH /me` (verifyToken), `GET /sellers/:id` (public), `GET /` + `PATCH /:id/role` + `PATCH /:id/status` (verifyToken+verifyAdmin). Mounted at `/api/users` in `src/app.ts`.
+- `src/modules/upload/upload.controller.ts` — ImgBB proxy: `POST /api/uploads/imgbb` (verifyToken), multer memory single `image` field, 4MB hard limit (413), **magic-byte sniffing** (jpeg/png/gif/webp/bmp — declared mimetype never trusted), forwards to `api.imgbb.com/1/upload` with server-only `IMGBB_API_KEY` (missing key → 500 `Image upload is not configured`), returns only `{url, displayUrl, thumbUrl}` (no key, no delete capability); upstream/network failures → 502 with status-only server log.
+- `src/modules/upload/upload.routes.ts` — route mount at `/api/uploads`.
+- `package.json` / `package-lock.json` — added `zod` ^4.6.7, `multer` ^2.5.0 (runtime), `@types/multer` ^2.3.0 (dev).
+- `AGENTS.md` — sequencing updated (S7 done, C6 next).
+
+History — files changed at S6:
 
 - `src/middleware/auth.ts` — `verifyToken` (JWKS via `jose` `createRemoteJWKSet` at `<issuer>/api/auth/jwks`, cached; issuer = `BETTER_AUTH_URL` origin falling back to `CLIENT_URL`; `jwtVerify` with `algorithms: ["EdDSA","ES256"]` — real C5 tokens inspected: EdDSA + kid, iss origin, string `sub`, `exp` present); then loads **current** role/status from the `user` mirror by `sub` (JWT role/status claims are issuance snapshots and are deliberately not trusted). Errors: 401 missing/malformed/invalid-or-expired/unknown user (CastError → 401), 403 blocked, 500 `Authentication is not configured` when no issuer is configured. `requireRole` factory + `verifyBuyer`/`verifySeller`/`verifyAdmin` (exact role, 401 without authUser, 403 with role message). Ownership helpers `isSameId`/`isOwner`/`assertOwner` (403 `You do not own this resource`) and `getAuthUserId` (401 if absent).
 - `src/types/express.d.ts` — global `Express.Request.authUser?: AuthUser` augmentation (replaces `src/types/.gitkeep`).
@@ -111,7 +121,13 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S6)
+## Tests + results (S7)
+
+- `npx tsc --noEmit` — exit 0 (after fixing Express-Response/fetch-Response name collision, Buffer→BlobPart typing, Mongoose 9 `FilterQuery` import, Express 5 param typing). `npm run build` — exit 0.
+- Live harness (temp script outside repo, deleted after; real Next auth sign-ups ×2 + built API on :5058, DB mutations via Mongo for role staging, both test users deleted after): **29/29 PASS** — `/me` 401 unauthenticated, safe DTO (no password field), PATCH whitelist (name/phone updated; injected role/status/email ignored), empty/blank-name 400; public seller 404 for buyer → 200 after promotion with no email/phone + productCount 0; seller denied admin list; admin pagination + email search + invalid-page 400; ImgBB no-file 400, text-bytes 400 unsupported, >4MB 413, unauthenticated 401, **valid 1×1 PNG 200 with https URL**; last-active-admin demote/block both 400, demote succeeds once a second admin exists; block → same JWT 403 blocked, unblock → 200; role change to seller 200, invalid role 400, unknown user 404; cleanup verified (2 users deleted).
+- Note: the valid-PNG check uploaded one tiny test image to the owner's ImgBB account (proxy intentionally omits the delete URL, so it remains on the account until deleted from the ImgBB dashboard).
+
+History — S6 tests: tsc/build exit 0; real-JWT harness 15 PASS + 1 SKIP (expired-token forge inconclusive — key encrypted at rest).
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - Real-token inspection first (temp script, deleted after; claim **names/kinds only**, no values): JWT header `alg=EdDSA` + `kid`; payload keys include `aud, exp, iat, iss, sub` (+ user claims); `iss` origin = `http://localhost:3000`; `sub` is a string; `exp` present. Throwaway user deleted after.
@@ -158,9 +174,8 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Env needs
 
-- ⚠️ **Owner action needed (S6 finding):** server `.env` currently has **neither** `BETTER_AUTH_URL` **nor** `CLIENT_URL` (name-presence checked, values never printed). Add locally (never in chat): `BETTER_AUTH_URL=http://localhost:3000` and `CLIENT_URL=http://localhost:3000` for local dev (deployed client origin in production), matching the client `.env.local` `BETTER_AUTH_URL` origin that issues tokens. Until then protected routes fail closed with 500 `Authentication is not configured` (public routes unaffected); S6 tests injected the issuer via process env instead of editing the owner's `.env`.
-- Resolved at C5/S6: Better Auth stores ObjectId-kind `_id`s — the S5 User mirror's ObjectId refs are correct. S6 authorizes from current DB role/status, not JWT claims.
-- Upcoming gates: S7 `IMGBB_API_KEY` ⚠️, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`.
+- Resolved: owner added server `.env` `IMGBB_API_KEY`, `BETTER_AUTH_URL`, `CLIENT_URL` (all name-verified present at S7 start; values never printed/read by the agent). S7 tests ran against the real loaded env (no injection needed).
+- Upcoming gates: S10 `BLOB_READ_WRITE_TOKEN` ⚠️ (owner creates free Vercel Blob store), S14 Stripe keys, S17 `GEMINI_API_KEY`. Rate limiting for upload/AI is S19 hardening (not S7).
 - Upcoming gates: S6 needs C5 JWT live (`BETTER_AUTH_URL` = client origin; `CLIENT_URL` for CORS at S4), S7 `IMGBB_API_KEY`, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. Client-side copy of `MONGODB_URI` in client `.env.local` is still needed at C5.
 
 ## Known issues
@@ -172,6 +187,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add jwt verification and rbac middleware`
-- `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S7 only, then STOP — gated on owner providing `IMGBB_API_KEY` locally (and adding server `BETTER_AUTH_URL`/`CLIENT_URL` noted above).
+- Exact commit message for this step: `feat(server): add user profile admin users and imgbb proxy`
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
+- Next step: C6 (client) only, then STOP.
