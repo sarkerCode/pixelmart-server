@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S5 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C3 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S5** — `feat(server): add marketplace models and indexes` (7 models/interfaces in `src/modules/*/​*.model.ts` + plan indexes created and verified on Atlas — committed this session, see `git log`).
+- **C3** (client) — `feat(client): add public and dashboard app shells` (`4931660` in `pixelmart-client`: public Navbar/Footer route-group shell, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
+- **S5** — `feat(server): add marketplace models and indexes` (`aac6b09`: 7 models/interfaces in `src/modules/*/​*.model.ts` + plan indexes created and verified on Atlas).
 - **S4** — `feat(server): add middleware and central error handling` (`95867dc`: CORS allowlist, Helmet, secret-free logging, JSON + Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed).
 - **S3** — `feat(server): connect mongodb via mongoose` (`e7f62e7`: `globalThis`-cached connection, graceful shutdown, DB-aware `/api/health`; verified live against Atlas).
 - **S2** — `chore(server): add env config and validation` (`1953978`: central typed `src/config/index.ts` via dotenv, fail-fast startup validation; owner provided `MONGODB_URI` in the gitignored server `.env` — value never read/printed by the agent).
@@ -15,7 +16,7 @@ Last updated: 2026-12-20 (S5 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **C3** (client, per master execution order `… → S5 → C3 → C4 → C5 → S6 → …`) — `feat(client): add public and dashboard app shells`. Next server step after C5 is S6 (JWT/RBAC, depends on C5 live).
+- **C4** (client, per master execution order `… → C3 → C4 → C5 → S6 → …`) — `feat(client): add api layer providers and global state pages`. Next server step after C5 is S6 (JWT/RBAC, depends on C5 live).
 
 ## Step checklist
 
@@ -152,4 +153,4 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 - Exact commit message for this step: `feat(server): add marketplace models and indexes`
 - `Git committed: YES` — owner instruction ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored); index creation ran against the owner's Atlas DB (empty collections, intended S5 outcome).
-- Next step: C3 (client) only, then STOP.
+- Next step: C4 (client) only, then STOP.
