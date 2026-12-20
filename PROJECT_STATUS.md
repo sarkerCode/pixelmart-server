@@ -1,16 +1,17 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S1 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C2 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C2** (client) — `feat(client): establish brand design system and ui primitives` (`adbfee9` in `pixelmart-client`: Plan-3 tokens + dark navy theme, Inter, 11 shadcn primitives, framer-motion/recharts/sonner/zod/react-query/better-auth deps; typecheck+lint pass). See client `PROJECT_STATUS.md`.
 - **S1** — `chore(server): initialize express typescript backend` (implemented, verified, and committed in this session per owner instruction "now commit it and go further"; see `git log` for the hash).
 - **C1** — `docs(client): add handoff docs env template and status tracker` (client `17d3c30`; this repo's docs mirror `6f24707` `docs(server): add handoff docs env template and status tracker`).
 - Before C1: only the placeholder commit `9cc9d71 first commit` (3 empty tracked files: `.env.example`, `AGENTS.md`, `PROJECT_STATUS.md`; remote `https://github.com/sarkerCode/pixelmart-server.git`).
 
 ## Next checkpoint
 
-- **C2** (client, per master execution order `C1 → S1 → C2 → S2 → …`) — `feat(client): establish brand design system and ui primitives`. The next **server** step after C2 is S2 — `chore(server): add env config and validation` ⚠️ owner must provide `MONGODB_URI` locally (never in chat) when S2 runs.
+- **S2** — `chore(server): add env config and validation` (per master execution order `… → C2 → S2 → …`). ⚠️ **Gate:** owner must provide `MONGODB_URI` locally in `pixelmart-server/.env` (never in chat) before S2 coding; if missing, ask the owner and stop that integration (master plan §7).
 
 ## Step checklist
 
@@ -79,4 +80,4 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 - Exact commit message for this step: `chore(server): initialize express typescript backend`
 - `Git committed: YES` — owner instruction this session ("now commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`.
-- Next step: C2 only (client), then STOP. Following server step: S2.
+- Next step: S2 only, then STOP — gated on owner providing `MONGODB_URI` locally.
