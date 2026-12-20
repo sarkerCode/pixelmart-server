@@ -1,6 +1,6 @@
 # PixelMart server — agent instructions
 
-Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md` (locked 2026-12-20). S1 landed the Express+TS skeleton (`src/app.ts` health route + `src/server.ts`, strict `tsconfig.json`, dev/build/start scripts, `.gitignore`); S2 (typed env config) is the next server step, but the master execution order interleaves C2 (client) next overall. Docs mirrors (`DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`) were created at C1 and are kept identical to the client repo.
+Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md` (locked 2026-12-20). S1 landed the Express+TS skeleton (`src/app.ts` health route + `src/server.ts`, strict `tsconfig.json`, dev/build/start scripts, `.gitignore`) and S2 added central typed env config (`src/config/index.ts`, fail-fast, secrets never logged); S3 (Mongoose connect) is the next step. Docs mirrors (`DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`) were created at C1 and are kept identical to the client repo.
 
 ## Session start (every session, both repos)
 

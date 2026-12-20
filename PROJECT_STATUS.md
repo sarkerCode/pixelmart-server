@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C2 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S2 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S2** — `chore(server): add env config and validation` (central typed `src/config/index.ts` via dotenv, fail-fast startup validation; owner provided `MONGODB_URI` in the gitignored server `.env` — value never read/printed by the agent; committed this session, see `git log`).
 - **C2** (client) — `feat(client): establish brand design system and ui primitives` (`adbfee9` in `pixelmart-client`: Plan-3 tokens + dark navy theme, Inter, 11 shadcn primitives, framer-motion/recharts/sonner/zod/react-query/better-auth deps; typecheck+lint pass). See client `PROJECT_STATUS.md`.
 - **S1** — `chore(server): initialize express typescript backend` (implemented, verified, and committed in this session per owner instruction "now commit it and go further"; see `git log` for the hash).
 - **C1** — `docs(client): add handoff docs env template and status tracker` (client `17d3c30`; this repo's docs mirror `6f24707` `docs(server): add handoff docs env template and status tracker`).
@@ -11,12 +12,12 @@ Last updated: 2026-12-20 (C2 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **S2** — `chore(server): add env config and validation` (per master execution order `… → C2 → S2 → …`). ⚠️ **Gate:** owner must provide `MONGODB_URI` locally in `pixelmart-server/.env` (never in chat) before S2 coding; if missing, ask the owner and stop that integration (master plan §7).
+- **S3** — `feat(server): connect mongodb via mongoose` (per master execution order `… → S2 → S3 → …`): `globalThis`-cached Mongoose connection (serverless-safe), graceful shutdown, health reflects DB. Verify connect to Atlas using the existing server `.env` `MONGODB_URI` (already provided; still never print it).
 
 ## Step checklist
 
 - [x] S1 — init Express+TS backend + health + `.gitignore`
-- [ ] S2 — typed env config + validation, `.env.example` ⚠️ owner: `MONGODB_URI`
+- [x] S2 — typed env config + validation, `.env.example` (owner `MONGODB_URI` provided locally)
 - [ ] S3 — Mongoose `globalThis`-cached connect, health reflects DB
 - [ ] S4 — CORS allowlist, security headers, logging, central error/404 JSON
 - [ ] S5 — models + indexes
@@ -38,7 +39,15 @@ Last updated: 2026-12-20 (C2 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S1
+## Files changed at S2
+
+- `src/config/index.ts` — central typed env (new; replaces `src/config/.gitkeep`). Loads `.env` via dotenv (`quiet: true`), exports frozen `env: Env`. Required at boot: `MONGODB_URI` (non-empty, `mongodb://|mongodb+srv://` prefix). Defaulted: `NODE_ENV=development` (enum-checked), `PORT=5000` (1–65535). Format-checked if present: `CLIENT_URL`, `BETTER_AUTH_URL` (valid URLs). Optional typed fields for later steps: `IMGBB_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `GEMINI_API_KEY` (each owning step enforces presence at use). All errors name variables/formats only — values (let alone secrets) are never logged or included in messages.
+- `src/server.ts` — listens on validated `env.port` (no direct `process.env` reads remain).
+- `package.json` / `package-lock.json` — added `dotenv` ^18.0.10.
+- `.gitignore` — already correct from S1 (`.env*` + `!.env.example`); the owner's real `.env` verified ignored (`!! .env`). `.env.example` already listed all server names from C1 — unchanged at S2.
+- `AGENTS.md` — updated stale S1/C2 sequencing sentence to reflect S2 done / S3 next.
+
+History — files changed at S1:
 
 - `package.json` / `package-lock.json` — `pixelmart-server` 0.0.1, CommonJS; scripts `dev` (`tsx watch src/server.ts`), `build` (`tsc`), `start` (`node dist/server.js`), `typecheck` (`tsc --noEmit`). Runtime dep: `express` ^5.3.0. Dev deps: `typescript` ^5 (pinned to 5.9.3 — TS 7 removed `moduleResolution: node`), `@types/express`, `@types/node`, `tsx`.
 - `tsconfig.json` — strict, ES2022, commonjs, `rootDir: src`, `outDir: dist`.
@@ -55,7 +64,15 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S1)
+## Tests + results (S2)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Missing var → clear error: built server run from a directory without `.env` exits 1 with `Invalid environment configuration: - MONGODB_URI is required but not set` (no values printed).
+- Invalid value → clear error: `PORT=abc` exits 1 with `- PORT must be an integer between 1 and 65535`.
+- Present var → boots: from `pixelmart-server/` (owner's gitignored `.env` with `MONGODB_URI` loaded by dotenv), `PORT=5053 node dist/server.js` passes validation (incl. Mongo scheme check) and `GET /api/health` returns **200**; startup log only, no env values logged. Note: S2 does not connect to MongoDB yet — Atlas connectivity is verified at S3.
+- `git check-ignore -v .env` → `.gitignore:8:.env*`; `git status --ignored` shows `.env` as `!!` (ignored, never staged).
+
+History — S1 tests: tsc/build exit 0, built + tsx boot health 200 on ports 5051/5052.
 
 - `npx tsc --noEmit` — exit 0 (TypeScript 5.9.3).
 - `npm run build` — exit 0; emits `dist/app.js` + `dist/server.js` (`dist/` is gitignored).
@@ -67,8 +84,8 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Env needs
 
-- S1 needed **no secret values**. `src/server.ts` reads only optional `PORT` (default 5000) directly — central typed env config + fail-fast validation is S2.
-- Upcoming gates: S2 `MONGODB_URI` (⚠️ owner provides locally, never in chat), S6 needs C5 JWT live (`BETTER_AUTH_URL` = client origin), S7 `IMGBB_API_KEY`, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`.
+- S2 gate resolved: owner added `MONGODB_URI` to the gitignored server `.env`. The agent never read or printed the value; config validation at runtime proves presence + scheme without exposing it.
+- Upcoming gates: S6 needs C5 JWT live (`BETTER_AUTH_URL` = client origin; `CLIENT_URL` for CORS at S4), S7 `IMGBB_API_KEY`, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. Client-side copy of `MONGODB_URI` in client `.env.local` is still needed at C5.
 
 ## Known issues
 
@@ -78,6 +95,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `chore(server): initialize express typescript backend`
-- `Git committed: YES` — owner instruction this session ("now commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`.
-- Next step: S2 only, then STOP — gated on owner providing `MONGODB_URI` locally.
+- Exact commit message for this step: `chore(server): add env config and validation`
+- `Git committed: YES` — owner instruction ("commit finished work and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
+- Next step: S3 only, then STOP.
