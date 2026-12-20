@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C4 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C5 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C4** (client) — `feat(client): add api layer providers and global state pages` (`9d2dcde` in `pixelmart-client`: typed `lib/api.ts` + `ApiError`, shared types, QueryClient/Toaster providers, global loading/error/not-found, `/unauthorized`). See client `PROJECT_STATUS.md`.
+- **C5** (client) — `feat(client): integrate better auth with mongodb adapter` (`16ce6b3` in `pixelmart-client`: Better Auth server (Mongo adapter, email/password, JWT plugin, role/status `input:false` defaults), `[...all]` route, JWT client plugin; live-verified sign-up defaults + `/api/auth/token` + `/api/auth/jwks`, stored `_id` is ObjectId-kind). See client `PROJECT_STATUS.md`.
+- **C4** (client) — `feat(client): add api layer providers and global state pages` (`9d2dcde` in `pixelmart-client`: typed `lib/api.ts` + `ApiError`, shared types, QueryClient/Toaster providers, global loading/error/not-found, `/unauthorized`).
 - **C3** (client) — `feat(client): add public and dashboard app shells` (`4931660` in `pixelmart-client`: public Navbar/Footer route-group shell, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms; typecheck/lint/build pass).
 - **S5** — `feat(server): add marketplace models and indexes` (`aac6b09`: 7 models/interfaces in `src/modules/*/​*.model.ts` + plan indexes created and verified on Atlas).
 - **S4** — `feat(server): add middleware and central error handling` (`95867dc`: CORS allowlist, Helmet, secret-free logging, JSON + Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed).
@@ -17,7 +18,7 @@ Last updated: 2026-12-20 (C4 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **C5** (client, per master execution order `… → C4 → C5 → S6 → …`) — `feat(client): integrate better auth with mongodb adapter`. ⚠️ **Gate:** owner must provide client `.env.local` `MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` locally (never in chat) before C5 coding. Next server step after C5 is S6 (JWT/RBAC, depends on C5 live).
+- **S6** — `feat(server): add jwt verification and rbac middleware` (per master execution order `… → C5 → S6 → S7 → …`): `verifyToken` via JWKS (`jose`, issuer = client origin/`BETTER_AUTH_URL`), `verifyAdmin/verifySeller/verifyBuyer`, blocked-user 403, ownership helpers; verify with a real C5 token. Ensure server `.env` `CLIENT_URL` matches the client's `BETTER_AUTH_URL` origin (issuer) and that `BETTER_AUTH_URL` is set server-side if used as issuer — both are name-only checks, values never printed.
 
 ## Step checklist
 
@@ -154,4 +155,4 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 - Exact commit message for this step: `feat(server): add marketplace models and indexes`
 - `Git committed: YES` — owner instruction ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored); index creation ran against the owner's Atlas DB (empty collections, intended S5 outcome).
-- Next step: C5 (client) only, then STOP — gated on owner providing client `.env.local` secrets locally.
+- Next step: S6 only, then STOP.
