@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S4 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S5 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S4** — `feat(server): add middleware and central error handling` (CORS allowlist, Helmet, secret-free logging, JSON + Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed — committed this session, see `git log`).
+- **S5** — `feat(server): add marketplace models and indexes` (7 models/interfaces in `src/modules/*/​*.model.ts` + plan indexes created and verified on Atlas — committed this session, see `git log`).
+- **S4** — `feat(server): add middleware and central error handling` (`95867dc`: CORS allowlist, Helmet, secret-free logging, JSON + Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed).
 - **S3** — `feat(server): connect mongodb via mongoose` (`e7f62e7`: `globalThis`-cached connection, graceful shutdown, DB-aware `/api/health`; verified live against Atlas).
 - **S2** — `chore(server): add env config and validation` (`1953978`: central typed `src/config/index.ts` via dotenv, fail-fast startup validation; owner provided `MONGODB_URI` in the gitignored server `.env` — value never read/printed by the agent).
 - **C2** (client) — `feat(client): establish brand design system and ui primitives` (`adbfee9` in `pixelmart-client`: Plan-3 tokens + dark navy theme, Inter, 11 shadcn primitives, framer-motion/recharts/sonner/zod/react-query/better-auth deps; typecheck+lint pass). See client `PROJECT_STATUS.md`.
@@ -14,7 +15,7 @@ Last updated: 2026-12-20 (S4 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **S5** — `feat(server): add marketplace models and indexes` (per master execution order `… → S4 → S5 → …`): User mirror, Category, Product, Order, Payment, Review, SellerApplication models/interfaces + the plan's indexes (status+category, price, `-totalSales`, `-createdAt`, sellerId, text, buyerId+createdAt, productId). No new secrets required.
+- **C3** (client, per master execution order `… → S5 → C3 → C4 → C5 → S6 → …`) — `feat(client): add public and dashboard app shells`. Next server step after C5 is S6 (JWT/RBAC, depends on C5 live).
 
 ## Step checklist
 
@@ -22,7 +23,7 @@ Last updated: 2026-12-20 (S4 session). Canonical plan: `C:\Users\RuKu\.opencode\
 - [x] S2 — typed env config + validation, `.env.example` (owner `MONGODB_URI` provided locally)
 - [x] S3 — Mongoose `globalThis`-cached connect, health reflects DB
 - [x] S4 — CORS allowlist, security headers, logging, central error/404 JSON
-- [ ] S5 — models + indexes
+- [x] S5 — models + indexes
 - [ ] S6 — JWT (JWKS/`jose`) + RBAC middleware (depends C5 live)
 - [ ] S7 — users/admin + ImgBB proxy ⚠️ `IMGBB_API_KEY`
 - [ ] S8 — categories API
@@ -41,7 +42,19 @@ Last updated: 2026-12-20 (S4 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S4
+## Files changed at S5
+
+- `src/modules/user/user.model.ts` — `IUser` + `User` on **collection `"user"`** (Better Auth mirror, same `_id`): name, email (lowercased, no unique/index declared — Better Auth owns that collection's indexes), image?, phone?, bio?, `role` enum buyer|seller|admin default buyer, `status` enum active|blocked default active, timestamps.
+- `src/modules/category/category.model.ts` — `ICategory`: unique trimmed `name`, `isActive` default true, timestamps. (Minimal by design; S8 can extend if its admin form needs more.)
+- `src/modules/product/product.model.ts` — `IProduct`: name, description, shortDescription?, images[] (ImgBB previews), `status` pending|approved|rejected|archived default pending, sellerId/categoryId refs, price≥0, discountPrice≥0, tags[], fileType (lowercased), fileSize (integer bytes ≥1), storageKey (Blob pathname), totalSales/avgRating/ratingCount defaults 0, rejectionReason?, timestamps. Indexes: `{status,categoryId}`, `{price}`, `{totalSales:-1}`, `{createdAt:-1}`, `{sellerId}`, text `{name,description,tags}`.
+- `src/modules/order/order.model.ts` — `IOrder` + `IOrderItem` snapshot (`_id:false` subdocs: productId, sellerId, price, quantity default 1): buyerId ref, subtotal/discount/total, `paymentStatus` pending|paid|failed, `orderStatus` pending|completed|cancelled, paidAt?, timestamps. Index `{buyerId, createdAt:-1}`.
+- `src/modules/payment/payment.model.ts` — `IPayment`: orderId ref, unique transactionId (webhook idempotency), gateway enum [stripe] default stripe, amount≥0, status pending|paid|failed, validatedAt?, timestamps.
+- `src/modules/review/review.model.ts` — `IReview`: buyerId/productId refs, integer rating 1–5, comment, timestamps. Unique `{buyerId,productId}` + `{productId}` index.
+- `src/modules/sellerApplication/sellerApplication.model.ts` — `ISellerApplication`: userId ref, storeName, storeDescription, status pending|approved|rejected default pending, reason?, timestamps, `{userId,status}` index (extra beyond plan list, serves the S9 duplicate-pending check).
+- `src/modules/.gitkeep` removed (dir now has real feature folders). `AGENTS.md` sequencing updated (S5 done, C3 next).
+- Field-placement notes (later steps own the behavior): `discountPrice < price` is enforced in the S10 write path + C22 form (Mongoose 9 schema typing rejected the cross-field validator; schema keeps `min:0`); `shortDescription`/`images`/`ratingCount` support C13/C22/S15; `quantity`/`paidAt` support C24/S16. Model consts use a `mongoose.models.X ?? model(...)` guard for serverless reload safety.
+
+History — files changed at S4:
 
 - `src/middleware/cors.ts` — `corsMiddleware` (cors package): exact `CLIENT_URL` origin allowlist (normalized via `URL.origin`) + any localhost http origin when `NODE_ENV !== production`; no-Origin requests pass; everything else → `ApiError(403, "Origin not allowed by CORS")`. `credentials: true`, methods GET/POST/PUT/PATCH/DELETE/OPTIONS, headers Content-Type/Authorization. Never `*`.
 - `src/middleware/security.ts` — `securityHeaders` = `helmet()` defaults.
@@ -85,7 +98,14 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S4)
+## Tests + results (S5)
+
+- `npx tsc --noEmit` — exit 0 (after removing the discountPrice cross-field validator Mongoose 9 typing rejected; see Files). `npm run build` — exit 0.
+- Offline validation harness (temp script outside repo, deleted after; in-memory docs only, no writes): defaults (user buyer/active + email lowercased, category isActive, product pending/0s, order pending/pending, payment stripe/pending, application pending), valid docs pass, negative price rejected, review rating 6 and 4.5 rejected / 5 passes — all PASS. `User.collection.collectionName === "user"` PASS.
+- Live Atlas harness (same temp script): connected, ran `createIndexes()` for Category/Product/Order/Payment/Review/SellerApplication (User skipped — Better Auth will own `user` indexes at C5), then asserted index keys from `collection.indexes()`: product status+category/price/-totalSales/-createdAt/sellerId, order buyerId+createdAt, review unique buyer+product + productId, payment unique transactionId, category unique name, sellerApplication userId+status — all PASS; clean disconnect PASS. One harness assertion (text-index key shape) FAILed due to the assertion's wrong assumption (`key.name==="text"`), so index metadata was inspected directly: text index present as `name_text_description_text_tags_text` with `key:{_fts:"text",_ftsx:1}` and `weights:{name:1,description:1,tags:1}` — i.e. the index itself is correct; the harness check was wrong, not the schema.
+- First harness run failed fast with `MONGODB_URI is required` because it ran from the workspace root (no `.env` there); rerun with cwd = server dir passed the connection/index checks. Config fail-fast behaved as designed both times; no secret was printed.
+
+History — S4 tests: tsc/build exit 0; live HTTP harness 16/16 PASS (CORS/Helmet/404/400/logging).
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - Live HTTP harness (temp script outside the repo, deleted after; built server with `CLIENT_URL=http://localhost:3000`, `NODE_ENV=development` via process env) — **16/16 PASS**: health 200 + DB connected; Helmet `x-content-type-options: nosniff` + CSP present, no `x-powered-by`; allowed origin echoed with `access-control-allow-credentials: true`; evil origin → 403 `{success:false,message:"Origin not allowed by CORS"}`; preflight → 204 + echoed origin; unknown route → 404 JSON `Route not found: GET /api/nope` with the `?token=…` value **not** echoed; malformed JSON POST → 400 `Invalid JSON body`; webhook path falls through to 404 JSON (raw parser reserved, handler is S14); request log lines present (`GET /api/health 200 …`) with no query secret and no request body in logs; stderr empty.
@@ -117,7 +137,9 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Env needs
 
-- S4 consumes `CLIENT_URL` when set (exact-origin CORS allowlist); when unset, non-localhost browser origins are rejected (fail-closed) while localhost dev origins and no-Origin requests still work, so local boot/tests never break. Set `CLIENT_URL` in server `.env` to the deployed client domain before production (also the planned JWT issuer base at S6). S4 tests injected `CLIENT_URL` via process env — dotenv does not override existing vars — without reading the owner's `.env`.
+- S5 needed no new env vars (reuses server `.env` `MONGODB_URI` via the S3 connection; value never printed). 
+- Known integration risk to verify at C5/S6: the User mirror declares `_id` as `ObjectId`. If Better Auth's Mongo adapter stores non-ObjectId string ids, S6/S7 queries must adapt (cast/compare accordingly) — check the actual `user` collection docs at C5 before relying on ref joins to User.
+- S4 note carried forward: `CLIENT_URL` consumption is fail-closed when unset (localhost/no-Origin still work); set it to the deployed client domain before production (also planned JWT issuer base at S6).
 - Upcoming gates: S6 needs C5 JWT live (`BETTER_AUTH_URL` = client origin; `CLIENT_URL` for CORS at S4), S7 `IMGBB_API_KEY`, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. Client-side copy of `MONGODB_URI` in client `.env.local` is still needed at C5.
 
 ## Known issues
@@ -128,6 +150,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add middleware and central error handling`
-- `Git committed: YES` — owner instruction ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S5 only, then STOP.
+- Exact commit message for this step: `feat(server): add marketplace models and indexes`
+- `Git committed: YES` — owner instruction ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored); index creation ran against the owner's Atlas DB (empty collections, intended S5 outcome).
+- Next step: C3 (client) only, then STOP.
