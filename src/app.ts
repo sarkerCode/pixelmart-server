@@ -1,8 +1,28 @@
 import express from "express";
 
 import { getDatabaseState } from "./database";
+import {
+  errorHandler,
+  notFoundHandler,
+} from "./middleware/errorHandler";
+import { corsMiddleware } from "./middleware/cors";
+import { requestLogger } from "./middleware/logger";
+import { securityHeaders } from "./middleware/security";
 
 const app = express();
+
+app.disable("x-powered-by");
+app.use(securityHeaders);
+app.use(corsMiddleware);
+app.use(requestLogger);
+
+// Stripe webhook (S14) must receive the exact raw bytes for signature
+// verification, so its raw parser is mounted BEFORE the JSON parser and
+// the webhook handler will be registered here. Never let express.json()
+// consume this path first.
+app.use("/api/payments/webhook", express.raw({ type: "application/json" }));
+
+app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
   const database = getDatabaseState();
@@ -20,5 +40,8 @@ app.get("/api/health", (_req, res) => {
     },
   });
 });
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;

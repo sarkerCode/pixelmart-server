@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S3 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S4 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S3** — `feat(server): connect mongodb via mongoose` (`globalThis`-cached connection, graceful shutdown, DB-aware `/api/health`; verified live against Atlas — committed this session, see `git log`).
+- **S4** — `feat(server): add middleware and central error handling` (CORS allowlist, Helmet, secret-free logging, JSON + Stripe raw-body reservation, central error/404 JSON; 16/16 live HTTP checks passed — committed this session, see `git log`).
+- **S3** — `feat(server): connect mongodb via mongoose` (`e7f62e7`: `globalThis`-cached connection, graceful shutdown, DB-aware `/api/health`; verified live against Atlas).
 - **S2** — `chore(server): add env config and validation` (`1953978`: central typed `src/config/index.ts` via dotenv, fail-fast startup validation; owner provided `MONGODB_URI` in the gitignored server `.env` — value never read/printed by the agent).
 - **C2** (client) — `feat(client): establish brand design system and ui primitives` (`adbfee9` in `pixelmart-client`: Plan-3 tokens + dark navy theme, Inter, 11 shadcn primitives, framer-motion/recharts/sonner/zod/react-query/better-auth deps; typecheck+lint pass). See client `PROJECT_STATUS.md`.
 - **S1** — `chore(server): initialize express typescript backend` (implemented, verified, and committed in this session per owner instruction "now commit it and go further"; see `git log` for the hash).
@@ -13,14 +14,14 @@ Last updated: 2026-12-20 (S3 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **S4** — `feat(server): add middleware and central error handling` (per master execution order `… → S3 → S4 → …`): CORS allowlist from `CLIENT_URL` (never `*` in prod), JSON parsing (raw-body exception reserved for Stripe), security headers, secret-free request logging, central error handler + 404 JSON `{success:false,message}`. No new secrets required.
+- **S5** — `feat(server): add marketplace models and indexes` (per master execution order `… → S4 → S5 → …`): User mirror, Category, Product, Order, Payment, Review, SellerApplication models/interfaces + the plan's indexes (status+category, price, `-totalSales`, `-createdAt`, sellerId, text, buyerId+createdAt, productId). No new secrets required.
 
 ## Step checklist
 
 - [x] S1 — init Express+TS backend + health + `.gitignore`
 - [x] S2 — typed env config + validation, `.env.example` (owner `MONGODB_URI` provided locally)
 - [x] S3 — Mongoose `globalThis`-cached connect, health reflects DB
-- [ ] S4 — CORS allowlist, security headers, logging, central error/404 JSON
+- [x] S4 — CORS allowlist, security headers, logging, central error/404 JSON
 - [ ] S5 — models + indexes
 - [ ] S6 — JWT (JWKS/`jose`) + RBAC middleware (depends C5 live)
 - [ ] S7 — users/admin + ImgBB proxy ⚠️ `IMGBB_API_KEY`
@@ -40,7 +41,18 @@ Last updated: 2026-12-20 (S3 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S3
+## Files changed at S4
+
+- `src/middleware/cors.ts` — `corsMiddleware` (cors package): exact `CLIENT_URL` origin allowlist (normalized via `URL.origin`) + any localhost http origin when `NODE_ENV !== production`; no-Origin requests pass; everything else → `ApiError(403, "Origin not allowed by CORS")`. `credentials: true`, methods GET/POST/PUT/PATCH/DELETE/OPTIONS, headers Content-Type/Authorization. Never `*`.
+- `src/middleware/security.ts` — `securityHeaders` = `helmet()` defaults.
+- `src/middleware/logger.ts` — `requestLogger`: on finish logs `METHOD path status durationms` only (path excludes query; headers/bodies never logged).
+- `src/middleware/errorHandler.ts` — `notFoundHandler` → 404 `{success:false,message:"Route not found: METHOD path"}`; `errorHandler` → JSON parse failures 400 `Invalid JSON body`, `ApiError` its status/message, anything else logged by error **name only** + generic 500 `Internal server error`; `headersSent` delegates to `next(err)`.
+- `src/utils/ApiError.ts` — operational `ApiError extends Error` with `statusCode` (replaces `src/utils/.gitkeep`; `src/middleware/.gitkeep` also removed now that the dir has real files).
+- `src/app.ts` — pipeline order: `x-powered-by` disabled → Helmet → CORS → logger → **Stripe raw-body reservation** `express.raw({type:"application/json"})` mounted at `/api/payments/webhook` *before* `express.json()` (S14 registers the handler there; the JSON parser must never consume that path) → health route → 404 → central error handler.
+- `package.json` / `package-lock.json` — added `cors` ^2.8.6, `helmet` ^9.0.0 (runtime), `@types/cors` ^2.8.19 (dev).
+- `AGENTS.md` — sequencing sentence updated (S4 done, S5 next).
+
+History — files changed at S3:
 
 - `src/database/index.ts` — Mongoose connection module (new; replaces `src/database/.gitkeep`): `globalThis._pixelmartMongooseCache` holds `{promise, conn}` so cold starts/concurrent callers share one connection (serverless-safe, D2). `connectDB()` returns the cached conn/promise and clears the promise on failure so retry is possible; failures throw a generic `Failed to connect to MongoDB` (raw driver errors may embed connection details and are never logged). `disconnectDB()` clears cache + `mongoose.disconnect()`. `getDatabaseState()` maps `readyState` → `connected|connecting|disconnecting|disconnected`.
 - `src/app.ts` — `/api/health` now reflects DB state: 200 `{success:true,data:{status:"ok",database:"connected",timestamp}}` only when connected, otherwise 503 `{success:false,data:{status:"degraded",database:<state>,timestamp}}`.
@@ -73,7 +85,12 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S3)
+## Tests + results (S4)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Live HTTP harness (temp script outside the repo, deleted after; built server with `CLIENT_URL=http://localhost:3000`, `NODE_ENV=development` via process env) — **16/16 PASS**: health 200 + DB connected; Helmet `x-content-type-options: nosniff` + CSP present, no `x-powered-by`; allowed origin echoed with `access-control-allow-credentials: true`; evil origin → 403 `{success:false,message:"Origin not allowed by CORS"}`; preflight → 204 + echoed origin; unknown route → 404 JSON `Route not found: GET /api/nope` with the `?token=…` value **not** echoed; malformed JSON POST → 400 `Invalid JSON body`; webhook path falls through to 404 JSON (raw parser reserved, handler is S14); request log lines present (`GET /api/health 200 …`) with no query secret and no request body in logs; stderr empty.
+
+History — S3 tests: tsc/build exit 0; live Atlas `database:"connected"` health 200; SIGINT graceful shutdown exit 0.
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - **Atlas connectivity verified:** built server on port 5054 → stdout `Connected to MongoDB` + listening line, no stderr; `GET /api/health` → **200** `{"success":true,...,"data":{"status":"ok","database":"connected",...}}`. (Connection string value never printed.)
@@ -100,7 +117,7 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Env needs
 
-- S3 used the existing server `.env` `MONGODB_URI` (set at S2; value never read/printed by the agent — runtime logs are generic on purpose). No new env vars at S3. S4 will start consuming `CLIENT_URL` (set it in server `.env` before S4 if not already present; a missing `CLIENT_URL` must not break local boot — S4 decides the prod fail-fast rule).
+- S4 consumes `CLIENT_URL` when set (exact-origin CORS allowlist); when unset, non-localhost browser origins are rejected (fail-closed) while localhost dev origins and no-Origin requests still work, so local boot/tests never break. Set `CLIENT_URL` in server `.env` to the deployed client domain before production (also the planned JWT issuer base at S6). S4 tests injected `CLIENT_URL` via process env — dotenv does not override existing vars — without reading the owner's `.env`.
 - Upcoming gates: S6 needs C5 JWT live (`BETTER_AUTH_URL` = client origin; `CLIENT_URL` for CORS at S4), S7 `IMGBB_API_KEY`, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. Client-side copy of `MONGODB_URI` in client `.env.local` is still needed at C5.
 
 ## Known issues
@@ -111,6 +128,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): connect mongodb via mongoose`
+- Exact commit message for this step: `feat(server): add middleware and central error handling`
 - `Git committed: YES` — owner instruction ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S4 only, then STOP.
+- Next step: S5 only, then STOP.

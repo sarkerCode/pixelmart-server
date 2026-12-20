@@ -21,11 +21,14 @@
   },
   "homepage": "https://github.com/sarkerCode/pixelmart-server#readme",
   "dependencies": {
+    "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "helmet": "^9.0.0",
     "mongoose": "^9.13.6"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
