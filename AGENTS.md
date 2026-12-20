@@ -1,6 +1,6 @@
 # PixelMart server — agent instructions
 
-Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md` (locked 2026-12-20). S1 landed the Express+TS skeleton (`src/app.ts` health route + `src/server.ts`, strict `tsconfig.json`, dev/build/start scripts, `.gitignore`) and S2 added central typed env config (`src/config/index.ts`, fail-fast, secrets never logged); S3 (Mongoose connect) is the next step. Docs mirrors (`DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`) were created at C1 and are kept identical to the client repo.
+Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md` (locked 2026-12-20). S1 landed the Express+TS skeleton (`src/app.ts` health route + `src/server.ts`, strict `tsconfig.json`, dev/build/start scripts, `.gitignore`), S2 added central typed env config (`src/config/index.ts`, fail-fast, secrets never logged), and S3 added the `globalThis`-cached Mongoose connection (`src/database/index.ts`) with graceful shutdown and DB-aware health; S4 (middleware + central error handling) is the next step. Docs mirrors (`DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`) were created at C1 and are kept identical to the client repo.
 
 ## Session start (every session, both repos)
 

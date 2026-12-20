@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S2 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S3 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S2** — `chore(server): add env config and validation` (central typed `src/config/index.ts` via dotenv, fail-fast startup validation; owner provided `MONGODB_URI` in the gitignored server `.env` — value never read/printed by the agent; committed this session, see `git log`).
+- **S3** — `feat(server): connect mongodb via mongoose` (`globalThis`-cached connection, graceful shutdown, DB-aware `/api/health`; verified live against Atlas — committed this session, see `git log`).
+- **S2** — `chore(server): add env config and validation` (`1953978`: central typed `src/config/index.ts` via dotenv, fail-fast startup validation; owner provided `MONGODB_URI` in the gitignored server `.env` — value never read/printed by the agent).
 - **C2** (client) — `feat(client): establish brand design system and ui primitives` (`adbfee9` in `pixelmart-client`: Plan-3 tokens + dark navy theme, Inter, 11 shadcn primitives, framer-motion/recharts/sonner/zod/react-query/better-auth deps; typecheck+lint pass). See client `PROJECT_STATUS.md`.
 - **S1** — `chore(server): initialize express typescript backend` (implemented, verified, and committed in this session per owner instruction "now commit it and go further"; see `git log` for the hash).
 - **C1** — `docs(client): add handoff docs env template and status tracker` (client `17d3c30`; this repo's docs mirror `6f24707` `docs(server): add handoff docs env template and status tracker`).
@@ -12,13 +13,13 @@ Last updated: 2026-12-20 (S2 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **S3** — `feat(server): connect mongodb via mongoose` (per master execution order `… → S2 → S3 → …`): `globalThis`-cached Mongoose connection (serverless-safe), graceful shutdown, health reflects DB. Verify connect to Atlas using the existing server `.env` `MONGODB_URI` (already provided; still never print it).
+- **S4** — `feat(server): add middleware and central error handling` (per master execution order `… → S3 → S4 → …`): CORS allowlist from `CLIENT_URL` (never `*` in prod), JSON parsing (raw-body exception reserved for Stripe), security headers, secret-free request logging, central error handler + 404 JSON `{success:false,message}`. No new secrets required.
 
 ## Step checklist
 
 - [x] S1 — init Express+TS backend + health + `.gitignore`
 - [x] S2 — typed env config + validation, `.env.example` (owner `MONGODB_URI` provided locally)
-- [ ] S3 — Mongoose `globalThis`-cached connect, health reflects DB
+- [x] S3 — Mongoose `globalThis`-cached connect, health reflects DB
 - [ ] S4 — CORS allowlist, security headers, logging, central error/404 JSON
 - [ ] S5 — models + indexes
 - [ ] S6 — JWT (JWKS/`jose`) + RBAC middleware (depends C5 live)
@@ -39,7 +40,15 @@ Last updated: 2026-12-20 (S2 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S2
+## Files changed at S3
+
+- `src/database/index.ts` — Mongoose connection module (new; replaces `src/database/.gitkeep`): `globalThis._pixelmartMongooseCache` holds `{promise, conn}` so cold starts/concurrent callers share one connection (serverless-safe, D2). `connectDB()` returns the cached conn/promise and clears the promise on failure so retry is possible; failures throw a generic `Failed to connect to MongoDB` (raw driver errors may embed connection details and are never logged). `disconnectDB()` clears cache + `mongoose.disconnect()`. `getDatabaseState()` maps `readyState` → `connected|connecting|disconnecting|disconnected`.
+- `src/app.ts` — `/api/health` now reflects DB state: 200 `{success:true,data:{status:"ok",database:"connected",timestamp}}` only when connected, otherwise 503 `{success:false,data:{status:"degraded",database:<state>,timestamp}}`.
+- `src/server.ts` — `start()` connects DB **before** listening (exit 1 with a secret-free message on failure), logs generic `Connected to MongoDB`, then registers `process.once` SIGINT/SIGTERM graceful shutdown: close HTTP server → `disconnectDB()` → exit 0 (double-signal guarded).
+- `package.json` / `package-lock.json` — added `mongoose` ^9.13.6.
+- `AGENTS.md` — sequencing sentence updated (S3 done, S4 next).
+
+History — files changed at S2:
 
 - `src/config/index.ts` — central typed env (new; replaces `src/config/.gitkeep`). Loads `.env` via dotenv (`quiet: true`), exports frozen `env: Env`. Required at boot: `MONGODB_URI` (non-empty, `mongodb://|mongodb+srv://` prefix). Defaulted: `NODE_ENV=development` (enum-checked), `PORT=5000` (1–65535). Format-checked if present: `CLIENT_URL`, `BETTER_AUTH_URL` (valid URLs). Optional typed fields for later steps: `IMGBB_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `GEMINI_API_KEY` (each owning step enforces presence at use). All errors name variables/formats only — values (let alone secrets) are never logged or included in messages.
 - `src/server.ts` — listens on validated `env.port` (no direct `process.env` reads remain).
@@ -64,7 +73,14 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S2)
+## Tests + results (S3)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- **Atlas connectivity verified:** built server on port 5054 → stdout `Connected to MongoDB` + listening line, no stderr; `GET /api/health` → **200** `{"success":true,...,"data":{"status":"ok","database":"connected",...}}`. (Connection string value never printed.)
+- **Graceful shutdown verified:** spawned built server (port 5055) that emits `SIGINT` internally after startup (deterministic on Windows, where external kill signals bypass handlers) → log showed `Received SIGINT, shutting down gracefully...` then `Shutdown complete`, exit code **0**, stderr empty. Harness was a temp file outside the repo and was deleted after the run.
+- DB-down health path (503/degraded) is implemented in `src/app.ts` by `readyState`; not exercised live (would require stopping Atlas access) — startup fails fast instead when the DB is unreachable at boot (`start()` awaits `connectDB()` before listening).
+
+History — S2 tests: tsc/build exit 0; missing `MONGODB_URI` and invalid `PORT` exit 1 with named errors; present `.env` boots with health 200.
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - Missing var → clear error: built server run from a directory without `.env` exits 1 with `Invalid environment configuration: - MONGODB_URI is required but not set` (no values printed).
@@ -84,7 +100,7 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Env needs
 
-- S2 gate resolved: owner added `MONGODB_URI` to the gitignored server `.env`. The agent never read or printed the value; config validation at runtime proves presence + scheme without exposing it.
+- S3 used the existing server `.env` `MONGODB_URI` (set at S2; value never read/printed by the agent — runtime logs are generic on purpose). No new env vars at S3. S4 will start consuming `CLIENT_URL` (set it in server `.env` before S4 if not already present; a missing `CLIENT_URL` must not break local boot — S4 decides the prod fail-fast rule).
 - Upcoming gates: S6 needs C5 JWT live (`BETTER_AUTH_URL` = client origin; `CLIENT_URL` for CORS at S4), S7 `IMGBB_API_KEY`, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. Client-side copy of `MONGODB_URI` in client `.env.local` is still needed at C5.
 
 ## Known issues
@@ -95,6 +111,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `chore(server): add env config and validation`
-- `Git committed: YES` — owner instruction ("commit finished work and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S3 only, then STOP.
+- Exact commit message for this step: `feat(server): connect mongodb via mongoose`
+- `Git committed: YES` — owner instruction ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
+- Next step: S4 only, then STOP.
