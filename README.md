@@ -87,6 +87,10 @@ Until at least one of them is set, protected routes fail closed with the
   (admin; pagination + search; last active admin cannot be demoted/blocked).
 - `POST /api/uploads/imgbb` (auth; multipart `image` ≤4MB, sniffed
   jpeg/png/gif/webp/bmp, server-only ImgBB key, returns hosted URLs only).
+- `GET /api/categories` (public, active only, alphabetical);
+  `GET /api/categories/all`, `POST /api/categories`,
+  `PATCH /api/categories/:id`, `PATCH /api/categories/:id/status`
+  (admin; activate/deactivate via `{isActive}`; duplicate names → 409).
 
-Everything else (categories, products, orders, payments, …) lands in the
-S8+ steps of `DEVELOPMENT_ROADMAP.md`.
+Everything else (seller applications, products, orders, payments, …)
+lands in the S9+ steps of `DEVELOPMENT_ROADMAP.md`.

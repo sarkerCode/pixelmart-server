@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C7 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S8 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S8** — `feat(server): add category management api` (public active-only list, admin create/rename/activate/deactivate with duplicate-name 409s, `assertCategoryActive` gate for S10; 23/23 live checks pass — committed this session, see `git log`).
 - **C7** (client) — `feat(client): implement login google auth and redirects` (`f63324b` in `pixelmart-client`: email/password + Google login, DB-role redirects, sanitized `returnTo`, blocked handling; Google keys provided by owner and initiation live-verified). See client `PROJECT_STATUS.md`.
 - **C6** (client) — `feat(client): implement registration with imgbb upload` (`4ca8335` in `pixelmart-client`: `/register` with zod rules, client photo compression, sign-up → ImgBB proxy → profile patch flow; also aligned server `minPasswordLength: 6`. Live sequence 14/14 pass).
 - **S7** — `feat(server): add user profile admin users and imgbb proxy` (`ec67f8e`: `GET/PATCH /api/users/me` whitelist, public seller profile, admin list/role/status with last-active-admin guard, ImgBB proxy with magic-byte validation + 4MB limit; 29/29 live checks pass).
@@ -22,7 +23,7 @@ Last updated: 2026-12-20 (C7 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **S8** — `feat(server): add category management api` (per master execution order `… → C7 → S8 → C8 → …`): public active-only list, admin create/update/activate/deactivate. No new secrets.
+- **C8** (client, per master execution order `… → S8 → C8 → S9 → …`) — `feat(client): add reload-safe role route guards`. Next server step after C8 is S9 (seller applications).
 
 ## Step checklist
 
@@ -33,7 +34,7 @@ Last updated: 2026-12-20 (C7 session sync). Canonical plan: `C:\Users\RuKu\.open
 - [x] S5 — models + indexes
 - [x] S6 — JWT (JWKS/`jose`) + RBAC middleware (depends C5 live)
 - [x] S7 — users/admin + ImgBB proxy (owner `IMGBB_API_KEY` provided locally)
-- [ ] S8 — categories API
+- [x] S8 — categories API
 - [ ] S9 — seller application workflow
 - [ ] S10 — seller products + Blob token endpoint ⚠️ gate: `BLOB_READ_WRITE_TOKEN`
 - [ ] S11 — admin product moderation
@@ -49,7 +50,14 @@ Last updated: 2026-12-20 (C7 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S7
+## Files changed at S8
+
+- `src/modules/category/category.controller.ts` — handlers with zod validation + safe DTO (`id/name/isActive/createdAt/updatedAt`): public active-only list (alphabetical), admin all-list, create (201), rename (PATCH), activate/deactivate (PATCH `/:id/status` `{isActive:boolean}`). Duplicate names rejected case-insensitively pre-check **and** via unique-index catch → **409**; blank/too-long names and non-boolean status → 400; invalid/unknown ids → 404.
+- `src/modules/category/category.routes.ts` — `GET /` public; `GET /all`, `POST /`, `PATCH /:id`, `PATCH /:id/status` behind `verifyToken`+`verifyAdmin`. Mounted at `/api/categories`.
+- `src/modules/category/category.service.ts` — `findCategoryByIdOrThrow` + `assertCategoryActive` (404 unknown, 400 inactive) for S10 product create/update enforcement ("sellers cannot pick inactive").
+- `README.md` — routes list updated (categories). `AGENTS.md` — sequencing updated (S8 done, C8 next).
+
+History — files changed at S7:
 
 - `src/modules/user/user.controller.ts` — DTO mapper (safe fields only, `_id`→`id` string) + handlers: `getMe`; `updateMe` (zod whitelist **name/phone/bio/image only** — role/status/email in the body are stripped and can never self-assign; empty-after-whitelist → 400; phone/bio/image `null`/"" clears to null); `getPublicSeller` (role=seller only else 404, hides email/phone, adds approved `productCount`); `listUsers` (admin; page/pageSize≤100/search-escaped-name-email-phone/optional role+status filters; `{users, pagination:{total,page,pageSize,totalPages}}`, newest first); `changeUserRole` / `changeUserStatus` (admin; zod enums; **last-active-admin guard** — the final active admin cannot be demoted or blocked, 400; other admins only). Invalid/nonexistent ids → 404 (no CastError leaks).
 - `src/modules/user/user.routes.ts` — `GET/PATCH /me` (verifyToken), `GET /sellers/:id` (public), `GET /` + `PATCH /:id/role` + `PATCH /:id/status` (verifyToken+verifyAdmin). Mounted at `/api/users` in `src/app.ts`.
@@ -123,7 +131,12 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S7)
+## Tests + results (S8)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Live harness (temp script outside repo, deleted after; real sign-ups + DB-staged admin, built API): **23/23 PASS** — public list 200; create unauthenticated 401 / buyer 403 / blank name 400; admin create 201 active; duplicate + different-case duplicate 409; public list contains it; rename 200; deactivate removes it publicly while admin `/all` still shows it (buyer 403 / unauthenticated 401 on `/all`); reactivate restores it publicly; unknown/invalid id 404; non-boolean status 400; test category + users deleted after. The S10 inactive-category gate (`assertCategoryActive`) is implemented but only exercisable once product endpoints exist at S10.
+
+History — S7 tests: tsc/build exit 0; live harness 29/29 PASS (users/admin/last-admin/ImgBB).
 
 - `npx tsc --noEmit` — exit 0 (after fixing Express-Response/fetch-Response name collision, Buffer→BlobPart typing, Mongoose 9 `FilterQuery` import, Express 5 param typing). `npm run build` — exit 0.
 - Live harness (temp script outside repo, deleted after; real Next auth sign-ups ×2 + built API on :5058, DB mutations via Mongo for role staging, both test users deleted after): **29/29 PASS** — `/me` 401 unauthenticated, safe DTO (no password field), PATCH whitelist (name/phone updated; injected role/status/email ignored), empty/blank-name 400; public seller 404 for buyer → 200 after promotion with no email/phone + productCount 0; seller denied admin list; admin pagination + email search + invalid-page 400; ImgBB no-file 400, text-bytes 400 unsupported, >4MB 413, unauthenticated 401, **valid 1×1 PNG 200 with https URL**; last-active-admin demote/block both 400, demote succeeds once a second admin exists; block → same JWT 403 blocked, unblock → 200; role change to seller 200, invalid role 400, unknown user 404; cleanup verified (2 users deleted).
@@ -189,6 +202,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add user profile admin users and imgbb proxy`
+- Exact commit message for this step: `feat(server): add category management api`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S8 only, then STOP.
+- Next step: C8 (client) only, then STOP.
