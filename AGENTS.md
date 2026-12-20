@@ -1,11 +1,11 @@
 # PixelMart server — agent instructions
 
-Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md` (locked 2026-12-20). This repo currently has **no code yet** — S1 (first checkpoint for this repo) has not run. Docs mirrors (`DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`) were created at C1 and are kept identical to the client repo.
+Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md` (locked 2026-12-20). S1 landed the Express+TS skeleton (`src/app.ts` health route + `src/server.ts`, strict `tsconfig.json`, dev/build/start scripts, `.gitignore`); S2 (typed env config) is the next server step, but the master execution order interleaves C2 (client) next overall. Docs mirrors (`DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`) were created at C1 and are kept identical to the client repo.
 
 ## Session start (every session, both repos)
 
 1. Read the master plan, this repo's `AGENTS.md` + `PROJECT_STATUS.md` + `ENV_SETUP.md`, then `git log --oneline -5` and `git status` in both repos.
-2. State the current step, affected files, and required env vars **before** coding. If a secret is missing, stop that integration and ask the owner (master plan §7) — never create/edit `.env*` (except `.env.example` names) and never ask the owner to paste secrets in chat. **Until S1 lands its `.gitignore`, do not create a server `.env` file at all** (it would not be ignored).
+2. State the current step, affected files, and required env vars **before** coding. If a secret is missing, stop that integration and ask the owner (master plan §7) — never create/edit `.env*` (except `.env.example` names) and never ask the owner to paste secrets in chat. S1 added a `.gitignore` covering `.env*` (with `!.env.example`); verify with `git check-ignore` before creating any real env file.
 3. Implement exactly **ONE** checkpoint. No next-step work, no unrelated refactors. **Never commit or push** — hand off with the exact commit message from the master plan and `Git committed: NO`, then STOP.
 
 ## Locked decisions (do not revisit without the owner)
