@@ -1,0 +1,85 @@
+# PixelMart Server
+
+Express + TypeScript API for PixelMart (see `DEVELOPMENT_ROADMAP.md` for the
+S1–S20 plan and `ARCHITECTURE.md` for the system design). This README grows
+at S20 with the full production/env documentation; the authentication flow
+below is the S6 contract every protected route builds on.
+
+## Local development
+
+```bash
+npm install
+cp .env.example .env   # then set values locally (never commit .env)
+npm run dev            # tsx watch on PORT (default 5000)
+npm run build          # tsc -> dist/
+npm run start          # node dist/server.js
+```
+
+Verify locally: `npx tsc --noEmit && npm run build`, then
+`GET /api/health` returns database state.
+
+## Authentication flow (S6)
+
+Auth lives in the **client** (Better Auth inside Next.js, C5); this server
+only **verifies** tokens. Users can never self-assign `role`/`status`
+(Better Auth `additionalFields` with `input:false`, defaults
+`buyer`/`active`).
+
+1. The user signs in through the client (`/api/auth/*`, session cookie).
+2. The client fetches a short-lived JWT from `GET <client-origin>/api/auth/token`
+   (the client `lib/api.ts` does this automatically) and calls this API with
+   `Authorization: Bearer <jwt>`.
+3. `verifyToken` (`src/middleware/auth.ts`) verifies the JWT with `jose`:
+   signature against the remote JWKS at `<issuer>/api/auth/jwks`
+   (`createRemoteJWKSet`, cached), **issuer** must equal the configured
+   client origin, and expiry is enforced by `jwtVerify`. Accepted
+   algorithms: `EdDSA` (Better Auth's default signing key) and `ES256`.
+4. On a valid JWT, `verifyToken` loads the **current** `role`/`status` from
+   the mirrored `user` collection by the token subject (`sub`). Role/status
+   claims inside the JWT are issuance-time snapshots and are **never**
+   trusted for authorization — blocking a user or changing their role
+   takes effect on the very next request.
+5. Role guards run after `verifyToken`:
+
+   ```ts
+   router.get("/me", verifyToken, handler);
+   router.post("/products", verifyToken, verifySeller, handler);
+   router.get("/admin/users", verifyToken, verifyAdmin, handler);
+   ```
+
+   `verifyBuyer` / `verifySeller` / `verifyAdmin` require an exact role
+   match. Ownership checks use `assertOwner` / `isOwner` / `getAuthUserId`
+   from the same module (403 `You do not own this resource`).
+
+### Error contract
+
+All errors use the central handler: `{ success: false, message }`.
+
+| Situation | Status | Message |
+|---|---|---|
+| No `Authorization` header | 401 | `Authentication token is required` |
+| Malformed header, bad signature, wrong issuer, expired, unknown/deleted user | 401 | `Invalid authentication token` / `Invalid or expired token` |
+| Blocked user (current DB status) | 403 | `Your account is blocked` |
+| Wrong role for the route | 403 | `Buyer access required` / `Seller access required` / `Admin access required` |
+| Not the resource owner | 403 | `You do not own this resource` |
+| JWT issuer not configured on this server | 500 | `Authentication is not configured` |
+
+### Required server env for auth
+
+Set in `pixelmart-server/.env` (names only here; see `ENV_SETUP.md`):
+
+- `BETTER_AUTH_URL` — the client origin that issues JWTs
+  (`http://localhost:3000` locally, the deployed client domain in
+  production). Falls back to `CLIENT_URL` when unset.
+- `CLIENT_URL` — same client origin; also drives the CORS allowlist (S4).
+
+Until at least one of them is set, protected routes fail closed with the
+500 above; `/api/health` and other public routes keep working.
+
+## Routes so far
+
+- `GET /api/health` — `{ success, data: { status, database, timestamp } }`;
+  200 only when MongoDB is connected, otherwise 503 degraded.
+
+Everything else (users, categories, products, orders, payments, …) lands
+in the S7+ steps of `DEVELOPMENT_ROADMAP.md`.

@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C5 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S6 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S6** — `feat(server): add jwt verification and rbac middleware` (JWKS `verifyToken` + DB-current role/status, buyer/seller/admin guards, ownership helpers, README/ARCHITECTURE auth docs; verified with a real C5 JWT — committed this session, see `git log`).
 - **C5** (client) — `feat(client): integrate better auth with mongodb adapter` (`16ce6b3` in `pixelmart-client`: Better Auth server (Mongo adapter, email/password, JWT plugin, role/status `input:false` defaults), `[...all]` route, JWT client plugin; live-verified sign-up defaults + `/api/auth/token` + `/api/auth/jwks`, stored `_id` is ObjectId-kind). See client `PROJECT_STATUS.md`.
 - **C4** (client) — `feat(client): add api layer providers and global state pages` (`9d2dcde` in `pixelmart-client`: typed `lib/api.ts` + `ApiError`, shared types, QueryClient/Toaster providers, global loading/error/not-found, `/unauthorized`).
 - **C3** (client) — `feat(client): add public and dashboard app shells` (`4931660` in `pixelmart-client`: public Navbar/Footer route-group shell, dashboard sidebar/topbar shell, static About/Contact/Privacy/Terms; typecheck/lint/build pass).
@@ -18,7 +19,7 @@ Last updated: 2026-12-20 (C5 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **S6** — `feat(server): add jwt verification and rbac middleware` (per master execution order `… → C5 → S6 → S7 → …`): `verifyToken` via JWKS (`jose`, issuer = client origin/`BETTER_AUTH_URL`), `verifyAdmin/verifySeller/verifyBuyer`, blocked-user 403, ownership helpers; verify with a real C5 token. Ensure server `.env` `CLIENT_URL` matches the client's `BETTER_AUTH_URL` origin (issuer) and that `BETTER_AUTH_URL` is set server-side if used as issuer — both are name-only checks, values never printed.
+- **S7** — `feat(server): add user profile admin users and imgbb proxy` (per master execution order `… → S6 → S7 → C6 → …`): `GET/PATCH /api/users/me` (name/phone/bio/image whitelist), public seller profile, admin user list/role/block (last-admin guard), `POST /api/uploads/imgbb` server-side proxy. ⚠️ **Gate:** owner must provide `IMGBB_API_KEY` locally in server `.env` (never in chat) before the ImgBB part; ask and stop that integration if missing.
 
 ## Step checklist
 
@@ -27,7 +28,7 @@ Last updated: 2026-12-20 (C5 session sync). Canonical plan: `C:\Users\RuKu\.open
 - [x] S3 — Mongoose `globalThis`-cached connect, health reflects DB
 - [x] S4 — CORS allowlist, security headers, logging, central error/404 JSON
 - [x] S5 — models + indexes
-- [ ] S6 — JWT (JWKS/`jose`) + RBAC middleware (depends C5 live)
+- [x] S6 — JWT (JWKS/`jose`) + RBAC middleware (depends C5 live)
 - [ ] S7 — users/admin + ImgBB proxy ⚠️ `IMGBB_API_KEY`
 - [ ] S8 — categories API
 - [ ] S9 — seller application workflow
@@ -45,7 +46,16 @@ Last updated: 2026-12-20 (C5 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S5
+## Files changed at S6
+
+- `src/middleware/auth.ts` — `verifyToken` (JWKS via `jose` `createRemoteJWKSet` at `<issuer>/api/auth/jwks`, cached; issuer = `BETTER_AUTH_URL` origin falling back to `CLIENT_URL`; `jwtVerify` with `algorithms: ["EdDSA","ES256"]` — real C5 tokens inspected: EdDSA + kid, iss origin, string `sub`, `exp` present); then loads **current** role/status from the `user` mirror by `sub` (JWT role/status claims are issuance snapshots and are deliberately not trusted). Errors: 401 missing/malformed/invalid-or-expired/unknown user (CastError → 401), 403 blocked, 500 `Authentication is not configured` when no issuer is configured. `requireRole` factory + `verifyBuyer`/`verifySeller`/`verifyAdmin` (exact role, 401 without authUser, 403 with role message). Ownership helpers `isSameId`/`isOwner`/`assertOwner` (403 `You do not own this resource`) and `getAuthUserId` (401 if absent).
+- `src/types/express.d.ts` — global `Express.Request.authUser?: AuthUser` augmentation (replaces `src/types/.gitkeep`).
+- `README.md` — new server README: local dev, full S6 auth-flow contract (JWKS verification, DB-current authorization, guard usage, error table, required issuer env). Full production README polish remains S20.
+- `ARCHITECTURE.md` — new "Authentication verification (S6)" section; copied byte-identical to `pixelmart-client/ARCHITECTURE.md` in the client sync commit.
+- `package.json` / `package-lock.json` — added `jose` ^6.3.1.
+- `AGENTS.md` — sequencing sentence updated (S6 done, S7 next).
+
+History — files changed at S5:
 
 - `src/modules/user/user.model.ts` — `IUser` + `User` on **collection `"user"`** (Better Auth mirror, same `_id`): name, email (lowercased, no unique/index declared — Better Auth owns that collection's indexes), image?, phone?, bio?, `role` enum buyer|seller|admin default buyer, `status` enum active|blocked default active, timestamps.
 - `src/modules/category/category.model.ts` — `ICategory`: unique trimmed `name`, `isActive` default true, timestamps. (Minimal by design; S8 can extend if its admin form needs more.)
@@ -101,7 +111,15 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S5)
+## Tests + results (S6)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Real-token inspection first (temp script, deleted after; claim **names/kinds only**, no values): JWT header `alg=EdDSA` + `kid`; payload keys include `aud, exp, iat, iss, sub` (+ user claims); `iss` origin = `http://localhost:3000`; `sub` is a string; `exp` present. Throwaway user deleted after.
+- Live middleware harness (temp test app mounting ONLY the dist auth middleware + real Next auth server; deleted after): **15 PASS + 1 SKIP** — no header 401 `Authentication token is required`; garbage token 401; real buyer JWT → 200 (role buyer from DB); `verifyBuyer` passes buyer, `verifySeller`/`verifyAdmin` 403 with role messages; after DB update `role=seller` the **same JWT** passes seller guard and is denied by buyer guard (proves DB-current authorization); after DB `status=blocked` the same JWT → 403 `Your account is blocked`; test user cleaned up. Test app injected `BETTER_AUTH_URL`/`CLIENT_URL=http://localhost:3000` via process env (server `.env` currently has neither — see Env needs).
+- SKIP (honest): expired-token forgery was **not** executed — the stored JWKS private key is opaque/encrypted at rest (format probed by metadata only: 253-byte binary after decoding; no key material read/printed beyond types/lengths). Expiry rejection relies on `jose` `jwtVerify` exp enforcement inside the same catch that the garbage-token 401 case exercised.
+- Server `.env` name-presence check (values never printed): `BETTER_AUTH_URL: MISSING`, `CLIENT_URL: MISSING` in server `.env` at S6 time.
+
+History — S5 tests: tsc/build exit 0; offline validation + live Atlas index verification passed (text index confirmed via metadata).
 
 - `npx tsc --noEmit` — exit 0 (after removing the discountPrice cross-field validator Mongoose 9 typing rejected; see Files). `npm run build` — exit 0.
 - Offline validation harness (temp script outside repo, deleted after; in-memory docs only, no writes): defaults (user buyer/active + email lowercased, category isActive, product pending/0s, order pending/pending, payment stripe/pending, application pending), valid docs pass, negative price rejected, review rating 6 and 4.5 rejected / 5 passes — all PASS. `User.collection.collectionName === "user"` PASS.
@@ -140,19 +158,20 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Env needs
 
-- S5 needed no new env vars (reuses server `.env` `MONGODB_URI` via the S3 connection; value never printed). 
-- Known integration risk to verify at C5/S6: the User mirror declares `_id` as `ObjectId`. If Better Auth's Mongo adapter stores non-ObjectId string ids, S6/S7 queries must adapt (cast/compare accordingly) — check the actual `user` collection docs at C5 before relying on ref joins to User.
-- S4 note carried forward: `CLIENT_URL` consumption is fail-closed when unset (localhost/no-Origin still work); set it to the deployed client domain before production (also planned JWT issuer base at S6).
+- ⚠️ **Owner action needed (S6 finding):** server `.env` currently has **neither** `BETTER_AUTH_URL` **nor** `CLIENT_URL` (name-presence checked, values never printed). Add locally (never in chat): `BETTER_AUTH_URL=http://localhost:3000` and `CLIENT_URL=http://localhost:3000` for local dev (deployed client origin in production), matching the client `.env.local` `BETTER_AUTH_URL` origin that issues tokens. Until then protected routes fail closed with 500 `Authentication is not configured` (public routes unaffected); S6 tests injected the issuer via process env instead of editing the owner's `.env`.
+- Resolved at C5/S6: Better Auth stores ObjectId-kind `_id`s — the S5 User mirror's ObjectId refs are correct. S6 authorizes from current DB role/status, not JWT claims.
+- Upcoming gates: S7 `IMGBB_API_KEY` ⚠️, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`.
 - Upcoming gates: S6 needs C5 JWT live (`BETTER_AUTH_URL` = client origin; `CLIENT_URL` for CORS at S4), S7 `IMGBB_API_KEY`, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. Client-side copy of `MONGODB_URI` in client `.env.local` is still needed at C5.
 
 ## Known issues
 
 - Discrepancy vs master plan §1 (historical): the plan audited this repo as not-a-git-repo with no code; the placeholder `9cc9d71 first commit` predated the plan steps and did not count as S1. S1 is now genuinely implemented (above).
-- Express 5 is installed (latest). S4 middleware/error-handling must be written against Express 5 APIs, not Express 4 assumptions.
+- Express 5 is installed (latest); S4+ middleware/error-handling was written against Express 5 APIs (async errors auto-forward to the central handler).
+- Server `.env` lacks `BETTER_AUTH_URL`/`CLIENT_URL` (checked by name at S6) — protected routes fail closed (500) until the owner adds them locally; see Env needs.
 - Root `PixelMart/` workspace md files are 2-line pointers to the in-repo canonical docs (root is never a git repo).
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add marketplace models and indexes`
-- `Git committed: YES` — owner instruction ("commit it and go further") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored); index creation ran against the owner's Atlas DB (empty collections, intended S5 outcome).
-- Next step: S6 only, then STOP.
+- Exact commit message for this step: `feat(server): add jwt verification and rbac middleware`
+- `Git committed: YES` — owner instruction ("commit it and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
+- Next step: S7 only, then STOP — gated on owner providing `IMGBB_API_KEY` locally (and adding server `BETTER_AUTH_URL`/`CLIENT_URL` noted above).

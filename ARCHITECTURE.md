@@ -21,6 +21,10 @@ Indexes: product status+category, price, `-totalSales`, `-createdAt`, sellerId; 
 
 Primary `#7563ED`, hover `#6250D8`, Navy `#171B32`, Mint `#65D8C0`, Lavender `#A99AFF`, bg `#F7F8FC`, card `#FFFFFF`, secondary surface `#F0F1F8`, text `#20243A`, muted `#74798E`/`#9296A8`, border `#E4E6EF`. Semantic: success `#16A34A`, warning `#D97706`, error `#DC2626`, info `#2563EB`. Cards 12–16px radius, inputs 10px, container max-w 1200–1320px, sidebar 250–270px, animations 150–250ms. Dashboards: Buyer white/indigo · Seller white/indigo+mint · Admin navy sidebar + white content. Dark mode = navy surfaces (not inverted light). No arbitrary colors outside tokens; no glassmorphism/excess gradients. Equal card heights + fixed image aspect (`aspect-[4/3]`), one heading style, same button style site-wide, X (new) logo not Twitter bird.
 
+## Authentication verification (implemented at S6)
+
+Better Auth (in Next.js, C5) issues session cookies and, via its JWT plugin, short-lived EdDSA JWTs from `GET /api/auth/token`. The client sends them as `Authorization: Bearer <jwt>` to this Express API. `verifyToken` (`src/middleware/auth.ts`) verifies the signature against the remote JWKS at `<issuer>/api/auth/jwks` (`jose/createRemoteJWKSet`, cached), enforces issuer = configured client origin (`BETTER_AUTH_URL`, falling back to `CLIENT_URL`) and expiry, then loads the **current** `role`/`status` from the mirrored `user` collection — JWT role/status claims are issuance-time snapshots and are never trusted, so blocking (403) and role changes apply immediately; unknown/deleted users get 401. `verifyBuyer`/`verifySeller`/`verifyAdmin` then require an exact role, and `assertOwner`/`isOwner` helpers guard resource ownership. Full contract (endpoints, error table, required env) lives in `pixelmart-server/README.md`.
+
 ## Deployment (both Vercel projects, free tier)
 
 - Set all §7 env vars per project (Production). Server `CLIENT_URL` = client domain (also JWT issuer for JWKS); client `NEXT_PUBLIC_API_URL` = server domain (no trailing slash).
