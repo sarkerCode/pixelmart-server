@@ -1,8 +1,9 @@
 import { Router } from "express";
 
-import { verifyToken } from "../../middleware/auth";
-import { uploadImage } from "./upload.controller";
+import { verifySeller, verifyToken } from "../../middleware/auth";
+import { issueBlobToken, uploadImage } from "./upload.controller";
 
 export const uploadRouter = Router();
 
 uploadRouter.post("/imgbb", verifyToken, uploadImage);
+uploadRouter.post("/blob-token", verifyToken, verifySeller, issueBlobToken);

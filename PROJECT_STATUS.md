@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S9 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S10 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S9** — `feat(server): add seller application workflow` (buyer submit with duplicate-pending 409, own-status endpoint, admin list/detail, transactional approve flipping role to seller, reject-with-reason; 27/27 live checks pass — committed this session, see `git log`).
+- **S10** — `feat(server): add seller product crud with private blob storage` (seller create forced-pending with active-category + storageKey-prefix checks, own list/detail, update→pending, soft-archive delete; Blob token endpoint with path confinement + ≤100MB, live private upload verified — committed this session, see `git log`).
+- **S9** — `feat(server): add seller application workflow` (`af9ea39`: buyer submit with duplicate-pending 409, own-status endpoint, admin list/detail, transactional approve flipping role to seller, reject-with-reason; 27/27 live checks pass).
 - **C8** (client) — `feat(client): add reload-safe role route guards` (`75145f1` + recheck fix `091a930` in `pixelmart-client`: auth-profile provider + per-role segment guards, blocked screen, wrong-role → `/unauthorized`, session-wired shells; browser-verified direct-nav + refresh per role). See client `PROJECT_STATUS.md`.
 - **S8** — `feat(server): add category management api` (`2cbc515`: public active-only list, admin create/rename/activate/deactivate with duplicate-name 409s, `assertCategoryActive` gate for S10; 23/23 live checks pass).
 - **C7** (client) — `feat(client): implement login google auth and redirects` (`f63324b` in `pixelmart-client`: email/password + Google login, DB-role redirects, sanitized `returnTo`, blocked handling; Google keys provided by owner and initiation live-verified). See client `PROJECT_STATUS.md`.
@@ -25,7 +26,7 @@ Last updated: 2026-12-20 (S9 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **S10** — `feat(server): add seller product crud with private blob storage` (per master execution order `… → S9 → S10 → …`): seller create (forced pending, active-category check), own list, update (important edit → pending), archive/delete, `POST /api/uploads/blob-token` (seller-only `@vercel/blob/client` token). ⚠️ **Gate:** owner creates a free Vercel Blob store and sets `BLOB_READ_WRITE_TOKEN` in server `.env` locally (never in chat) before S10 coding.
+- **S11** — `feat(server): add admin product moderation api` (per master execution order `… → S10 → S11 → S12 → …`): admin list all statuses (+filter/pagination), approve, reject (reason required + stored for seller), archive, delete. No new secrets.
 
 ## Step checklist
 
@@ -38,7 +39,7 @@ Last updated: 2026-12-20 (S9 session). Canonical plan: `C:\Users\RuKu\.opencode\
 - [x] S7 — users/admin + ImgBB proxy (owner `IMGBB_API_KEY` provided locally)
 - [x] S8 — categories API
 - [x] S9 — seller application workflow
-- [ ] S10 — seller products + Blob token endpoint ⚠️ gate: `BLOB_READ_WRITE_TOKEN`
+- [x] S10 — seller products + Blob token endpoint (owner Blob store/token provided locally)
 - [ ] S11 — admin product moderation
 - [ ] S12 — public discovery + home feeds
 - [ ] S13 — orders with server price validation
@@ -52,7 +53,15 @@ Last updated: 2026-12-20 (S9 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S9
+## Files changed at S10
+
+- `src/modules/product/product.controller.ts` — seller CRUD with zod validation + DTO: create (**forced `pending`**, sellerId from token, server-owned fields stripped; active-category gate via S8 `assertCategoryActive`; `storageKey` confined to `products/<sellerId>/…`; discount<price enforced here per S5 deferral), own list (pagination + status filter), own detail, update (ownership 403 via `assertOwner`; **any content edit → back to `pending` + rejection reason cleared**; archived edits → 400; cross-field discount check against effective price), delete = **soft archive** (idempotent; hard delete is admin-only at S11, preserving order/download references).
+- `src/modules/product/product.routes.ts` — mounted at `/api/products`, all `verifyToken`+`verifySeller`: POST `/`, GET `/me`, GET `/me/:id`, PATCH `/:id`, DELETE `/:id`. Public discovery routes join this router at S12 (below `/me`).
+- `src/modules/upload/upload.controller.ts` — added `issueBlobToken` + `MAX_PRODUCT_FILE_BYTES` (100MB): seller-only endpoint issuing `@vercel/blob/client` v3 `handleUpload` tokens (server token from env, pathname confined to `products/<userId>/…`, `addRandomSuffix:false`, max-size bound, tokenPayload=userId). Supports both our direct `{pathname}` → envelope `{token}` contract (for `put`-style clients) and the SDK `upload()` passthrough (`type:"blob.generate-client-token"` + Authorization header → raw `{clientToken}` result the SDK expects). Missing store token → 500 `File upload is not configured`.
+- `src/modules/upload/upload.routes.ts` — `POST /api/uploads/blob-token` (verifyToken+verifySeller).
+- `package.json` / `package-lock.json` — added `@vercel/blob` ^3.0.0. `README.md`/`AGENTS.md` updated (routes + sequencing).
+
+History — files changed at S9:
 
 - `src/modules/sellerApplication/sellerApplication.controller.ts` — submit (buyer-only via route guard; zod storeName/storeDescription; **409 on duplicate pending**; re-apply after rejection allowed), own-status (`GET /me` → latest application or `data:null`), admin list (status filter + pagination, applicant summaries), admin detail (404-safe), **approve inside a Mongoose transaction** (`session.withTransaction`: re-reads application, requires pending else 409, flips status→approved + clears reason, sets user role=`seller` — both or neither, verified on Atlas), reject (reason required/stored, pending-only 409, atomic `findOneAndUpdate` on `{status:"pending"}`).
 - `src/modules/sellerApplication/sellerApplication.routes.ts` — mounted at `/api/seller-applications`: POST `/` (verifyToken+verifyBuyer), GET `/me` (verifyToken), GET `/` + GET `/:id` + PATCH `/:id/approve|reject` (verifyToken+verifyAdmin).
@@ -139,7 +148,13 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S9)
+## Tests + results (S10)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Live harness (temp script outside repo, deleted after; real sign-ups staged to sellers in DB, built API on port 5000): product matrix **all PASS** — create unauthenticated 401 / buyer 403 / inactive category 400 / unknown category 404 / discount≥price 400 / wrong-prefix storageKey 400; valid create 201 with forced `pending`, token sellerId, `totalSales` 0 despite forged fields, `fileType` lowercased; own list isolation (other seller sees none); other-seller update 403; own price update stays pending; DB-approved product edit → back to `pending` with rejection reason cleared; delete archives (idempotent), archived edit 400; cleanup verified (products/users/categories deleted). Blob: buyer token-request 403, missing pathname 400, wrong prefix 400, seller token issued 200 — then a **real private upload through the SDK `upload()` flow** (`handleUploadUrl` + seller Authorization header → our passthrough) succeeded with matching pathname (focused follow-up harness, since `@vercel/blob` v3 `upload()` has no pre-issued-token option and always fetches via `handleUploadUrl`).
+- Blob cleanup: first `del()` attempt in-harness failed access-denied because the harness parsed the owner's **quoted** `.env` value raw (dotenv strips quotes server-side, which is why issuance worked); a follow-up cleanup listed `products/` (1 test blob), deleted it with the quote-stripped token, and verified the store empty under that prefix. No test blobs remain.
+
+History — S9 tests: tsc/build exit 0; live harness 27/27 PASS (applications lifecycle + transactional approve).
 
 - `npx tsc --noEmit` — exit 0 (after fixing transaction-captured variable narrowing). `npm run build` — exit 0.
 - Live harness (temp script outside repo, deleted after; real sign-ups + DB-staged admin, built API on the owner-configured port): **27/27 PASS** — submit unauthenticated 401 / admin-role 403 / blank fields 400; own-status null before applying; submit 201 pending; duplicate pending 409; own-status pending; buyer denied admin list; admin list/detail with applicant email; unknown detail 404; approve-as-buyer 403; reject without reason 400; reject with reason stored; approve-rejected 409; own status shows rejection; resubmit 201; **approve 200 + DB role flipped to seller in the same transaction** (verified directly in Mongo; Atlas transaction support confirmed live) and the pre-approval JWT resolves `seller` via `/me` (DB-current authz); re-approve 409; unrelated user own-status null; cleanup verified (2 applications + 3 users deleted).
@@ -203,7 +218,7 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 ## Env needs
 
 - Resolved: owner added server `.env` `IMGBB_API_KEY`, `BETTER_AUTH_URL`, `CLIENT_URL` (all name-verified present at S7 start; values never printed/read by the agent). S7 tests ran against the real loaded env (no injection needed).
-- Upcoming gates: S10 `BLOB_READ_WRITE_TOKEN` ⚠️ (owner creates free Vercel Blob store), S14 Stripe keys, S17 `GEMINI_API_KEY`. Rate limiting for upload/AI is S19 hardening (not S7).
+- Resolved at S10: owner created the free private Vercel Blob store and set server `BLOB_READ_WRITE_TOKEN` (name-verified present; value never printed). Live token issuance + private upload verified; test blob deleted. Upcoming gates: S14 Stripe keys, S17 `GEMINI_API_KEY`. Rate limiting for upload/AI is S19 hardening.
 - Resolved by S9: server `BETTER_AUTH_URL`/`CLIENT_URL`/`IMGBB_API_KEY` all set locally (owner-added at S7); S9 needed no new secrets. Client `NEXT_PUBLIC_API_URL` is now also set locally (owner, port 5000) per the C8 recheck.
 - Upcoming gates: S6 needs C5 JWT live (`BETTER_AUTH_URL` = client origin; `CLIENT_URL` for CORS at S4), S7 `IMGBB_API_KEY`, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. Client-side copy of `MONGODB_URI` in client `.env.local` is still needed at C5.
 
@@ -216,6 +231,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add seller application workflow`
+- Exact commit message for this step: `feat(server): add seller product crud with private blob storage`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S10 only, then STOP — gated on owner creating the Vercel Blob store + setting `BLOB_READ_WRITE_TOKEN` locally.
+- Next step: S11 only, then STOP.

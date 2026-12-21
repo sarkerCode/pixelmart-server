@@ -98,5 +98,13 @@ Until at least one of them is set, protected routes fail closed with the
   `PATCH /:id/approve` (transactional role flip), `PATCH /:id/reject`
   (reason required) — admin routes behind `verifyAdmin`.
 
-Everything else (products, orders, payments, …) lands in the S10+ steps
-of `DEVELOPMENT_ROADMAP.md`.
+- Seller products (auth + seller role): `POST /api/products` (forced
+  `pending`, active-category + own-prefix `storageKey` checks),
+  `GET /api/products/me(/:id)`, `PATCH /api/products/:id` (any content
+  edit returns it to `pending`), `DELETE /api/products/:id` (soft archive).
+- `POST /api/uploads/blob-token` (seller) — issues a short-lived Vercel
+  Blob client token for direct-to-Blob product-file uploads (private
+  store, ≤100MB, pathname confined to `products/<sellerId>/…`).
+
+Everything else (admin moderation, discovery, orders, payments, …) lands
+in the S11+ steps of `DEVELOPMENT_ROADMAP.md`.

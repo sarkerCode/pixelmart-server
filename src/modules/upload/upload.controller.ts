@@ -1,8 +1,36 @@
 import type { Request, Response as ExpressResponse } from "express";
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import multer from "multer";
+import { z } from "zod";
 
 import { env } from "../../config";
+import { getAuthUserId } from "../../middleware/auth";
 import { ApiError } from "../../utils/ApiError";
+
+/** Max product-file upload size (direct-to-Blob bypasses the 4.5MB serverless limit). */
+export const MAX_PRODUCT_FILE_BYTES = 100 * 1024 * 1024;
+
+const blobTokenRequestSchema = z.object({
+  pathname: z
+    .string()
+    .trim()
+    .min(1, "Pathname is required")
+    .max(512, "Pathname is too long"),
+});
+
+function assertProductPathname(pathname: string, userId: string): void {
+  const prefix = `products/${userId}/`;
+  if (
+    !pathname.startsWith(prefix) ||
+    pathname.includes("\\") ||
+    pathname.split("/").some((segment) => segment === ".." || segment === "")
+  ) {
+    throw new ApiError(
+      400,
+      `Pathname must start with ${prefix} and contain no empty or parent segments`,
+    );
+  }
+}
 
 /** Server-side image limit (D5): clients compress to <4MB before upload. */
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -114,5 +142,88 @@ export async function uploadImage(req: Request, res: ExpressResponse): Promise<v
       displayUrl: parsed.data.url_viewer ?? parsed.data.url,
       thumbUrl: parsed.data.thumb?.url ?? null,
     },
+  });
+}
+
+/**
+ * Issues a short-lived Vercel Blob client token for a seller's direct
+ * browser upload (private store; bypasses the 4.5MB serverless body
+ * limit). Two request shapes are accepted:
+ *  - ours: `{ pathname }` → `{ success, data: { token, pathname } }`
+ *    (the C22 client then calls upload() with that token);
+ *  - the SDK's own event passthrough (`type: "blob.generate-client-token"`,
+ *    e.g. upload() with handleUploadUrl + Authorization header) → the raw
+ *    `{ type, clientToken }` result the SDK expects.
+ * Pathnames are confined to `products/<userId>/…`; the client then sends
+ * the uploaded pathname back as the product's `storageKey` (S10 create).
+ */
+export async function issueBlobToken(req: Request, res: ExpressResponse): Promise<void> {
+  if (!env.blobReadWriteToken) {
+    throw new ApiError(500, "File upload is not configured");
+  }
+  const userId = getAuthUserId(req);
+  const rawBody = (req.body ?? {}) as Record<string, unknown>;
+  const isSdkPassthrough = rawBody.type === "blob.generate-client-token";
+
+  let pathname = "";
+  let body: HandleUploadBody;
+  if (isSdkPassthrough) {
+    body = req.body as HandleUploadBody;
+    pathname =
+      body.type === "blob.generate-client-token" ? body.payload.pathname : "";
+  } else {
+    const parsed = blobTokenRequestSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      throw new ApiError(400, issue?.message ?? "Invalid request body");
+    }
+    pathname = parsed.data.pathname;
+    body = {
+      type: "blob.generate-client-token",
+      payload: { pathname, multipart: false, clientPayload: null },
+    };
+  }
+  assertProductPathname(pathname, userId);
+
+  let result: Awaited<ReturnType<typeof handleUpload>>;
+  try {
+    result = await handleUpload({
+      token: env.blobReadWriteToken,
+      request: req,
+      body,
+      onBeforeGenerateToken: async (requestedPathname) => {
+        assertProductPathname(requestedPathname, userId);
+        return {
+          tokenPayload: userId,
+          addRandomSuffix: false,
+          allowOverwrite: true,
+          maximumSizeInBytes: MAX_PRODUCT_FILE_BYTES,
+        };
+      },
+      onUploadCompleted: async ({ blob }) => {
+        console.log(`Blob upload completed: ${blob.pathname}`);
+      },
+    });
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    console.error(
+      `Blob token issuance failed: ${err instanceof Error ? err.name : "UnknownError"}`,
+    );
+    throw new ApiError(502, "Could not issue file upload token");
+  }
+
+  if (result.type !== "blob.generate-client-token") {
+    // upload-completed passthrough: acknowledge in the shape the SDK sends.
+    res.status(200).json(result);
+    return;
+  }
+  if (isSdkPassthrough) {
+    res.status(200).json(result);
+    return;
+  }
+  res.status(200).json({
+    success: true,
+    message: "Upload token issued",
+    data: { token: result.clientToken, pathname },
   });
 }
