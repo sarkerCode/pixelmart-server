@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S17 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C11 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S17** — `feat(server): add gemini ai recommendation endpoint` (`POST /api/ai/recommend`: approved-catalog prompt → Gemini → DB id re-validation → public DTOs; timeout/upstream/missing-key graceful empty fallback; default model `gemini-flash-lite-latest` after live 404s on retired 2.5 models — committed this session, see `git log`).
+- **C11** (client) — `feat(client): complete home sections and ai recommendations` (`6cb5930` in `pixelmart-client`: creators + latest-4 reviews from `/api/home`, AI widget live-verified against S17, Why PixelMart, How It Works, seller CTA). See client `PROJECT_STATUS.md`.
+- **S17** — `feat(server): add gemini ai recommendation endpoint` (`e644724`: `POST /api/ai/recommend` approved-catalog prompt → Gemini → DB id re-validation → public DTOs; timeout/upstream/missing-key graceful empty fallback; default model `gemini-flash-lite-latest` after live 404s on retired 2.5 models). Rechecked before commit (no defects; tsc/build pass).
 - **C10** (client) — `feat(client): add product card and home discovery sections` (`775d645` in `pixelmart-client`: `ProductCard` + Featured/Trending/Recently Added from `/api/home`, skeleton/empty/error states; browser-verified card fields with no `storageKey` exposure). See client `PROJECT_STATUS.md`.
 - **C9** (client) — `feat(client): build hero with marketplace search` (`819dbbc` in `pixelmart-client`: hero headline/search → `/explore?search=…`, asset-type collage, Framer Motion collage with reduced-motion handling; browser-verified submit routing).
 - **S12** — `feat(server): add product discovery and home feeds api` (`d18f8c2`: approved-only public list `$text` search + category/seller/price/rating/fileType filters + sorts + pagination shape, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; 25/25 live checks pass).
@@ -31,7 +32,7 @@ Last updated: 2026-12-20 (S17 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C11** (client, per master execution order `… → S17 → C11 → C12 → …`) — `feat(client): complete home sections and ai recommendations` (depends on S17, done). Next server step after C12 is S13 (orders).
+- **C12** (client, per master execution order `… → C11 → C12 → C13 → …`) — `feat(client): implement explore search filter sort pagination` (build milestone; uses S12 discovery). Next server step after C13 is S13 (orders).
 
 ## Step checklist
 
