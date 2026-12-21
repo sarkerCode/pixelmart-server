@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C9 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C10 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C9** (client) — `feat(client): build hero with marketplace search` (`819dbbc` in `pixelmart-client`: hero headline/search → `/explore?search=…`, asset-type collage, Framer Motion collage with reduced-motion handling; browser-verified submit routing). See client `PROJECT_STATUS.md`.
+- **C10** (client) — `feat(client): add product card and home discovery sections` (`775d645` in `pixelmart-client`: `ProductCard` + Featured/Trending/Recently Added from `/api/home`, skeleton/empty/error states; browser-verified card fields with no `storageKey` exposure). See client `PROJECT_STATUS.md`.
+- **C9** (client) — `feat(client): build hero with marketplace search` (`819dbbc` in `pixelmart-client`: hero headline/search → `/explore?search=…`, asset-type collage, Framer Motion collage with reduced-motion handling; browser-verified submit routing).
 - **S12** — `feat(server): add product discovery and home feeds api` (`d18f8c2`: approved-only public list `$text` search + category/seller/price/rating/fileType filters + sorts + pagination shape, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; 25/25 live checks pass).
 - **S11** — `feat(server): add admin product moderation api` (`27700dc`: admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass).
 - **S10** — `feat(server): add seller product crud with private blob storage` (`27e0621`: seller create forced-pending with active-category + storageKey-prefix checks, own list/detail, update→pending, soft-archive delete; Blob token endpoint with path confinement + ≤100MB, live private upload verified).
@@ -29,7 +30,7 @@ Last updated: 2026-12-20 (C9 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **C10** (client, per master execution order `… → C9 → C10 → S17 → …`) — `feat(client): add product card and home discovery sections`. Next server step after C10 is S17 (Gemini recommendations, ⚠️ `GEMINI_API_KEY` gate).
+- **S17** — `feat(server): add gemini ai recommendation endpoint` (per master execution order `… → C10 → S17 → C11 → …`): `POST /api/ai/recommend` loads approved products → Gemini prompt → validates ids against DB → product cards, timeout + graceful fallback. ⚠️ **Gate:** owner sets `GEMINI_API_KEY` in server `.env` locally (never in chat).
 
 ## Step checklist
 
@@ -259,4 +260,4 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 - Exact commit message for this step: `feat(server): add product discovery and home feeds api`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: C10 (client) only, then STOP.
+- Next step: S17 only, then STOP — gated on owner providing `GEMINI_API_KEY` locally.
