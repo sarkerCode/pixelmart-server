@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S8 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C8 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S8** — `feat(server): add category management api` (public active-only list, admin create/rename/activate/deactivate with duplicate-name 409s, `assertCategoryActive` gate for S10; 23/23 live checks pass — committed this session, see `git log`).
+- **C8** (client) — `feat(client): add reload-safe role route guards` (`75145f1` in `pixelmart-client`: auth-profile provider + per-role segment guards, blocked screen, wrong-role → `/unauthorized`, session-wired shells; browser-verified direct-nav + refresh per role). See client `PROJECT_STATUS.md`.
+- **S8** — `feat(server): add category management api` (`2cbc515`: public active-only list, admin create/rename/activate/deactivate with duplicate-name 409s, `assertCategoryActive` gate for S10; 23/23 live checks pass).
 - **C7** (client) — `feat(client): implement login google auth and redirects` (`f63324b` in `pixelmart-client`: email/password + Google login, DB-role redirects, sanitized `returnTo`, blocked handling; Google keys provided by owner and initiation live-verified). See client `PROJECT_STATUS.md`.
 - **C6** (client) — `feat(client): implement registration with imgbb upload` (`4ca8335` in `pixelmart-client`: `/register` with zod rules, client photo compression, sign-up → ImgBB proxy → profile patch flow; also aligned server `minPasswordLength: 6`. Live sequence 14/14 pass).
 - **S7** — `feat(server): add user profile admin users and imgbb proxy` (`ec67f8e`: `GET/PATCH /api/users/me` whitelist, public seller profile, admin list/role/status with last-active-admin guard, ImgBB proxy with magic-byte validation + 4MB limit; 29/29 live checks pass).
@@ -23,7 +24,7 @@ Last updated: 2026-12-20 (S8 session). Canonical plan: `C:\Users\RuKu\.opencode\
 
 ## Next checkpoint
 
-- **C8** (client, per master execution order `… → S8 → C8 → S9 → …`) — `feat(client): add reload-safe role route guards`. Next server step after C8 is S9 (seller applications).
+- **S9** — `feat(server): add seller application workflow` (per master execution order `… → C8 → S9 → S10 → …`): buyer submit (no duplicate pending) + own status; admin list/detail, approve → atomically role=`seller` + approved, reject with reason. No new secrets.
 
 ## Step checklist
 
@@ -204,4 +205,4 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 - Exact commit message for this step: `feat(server): add category management api`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: C8 (client) only, then STOP.
+- Next step: S9 only, then STOP.
