@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S11 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S12 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S11** — `feat(server): add admin product moderation api` (admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass — committed this session, see `git log`).
+- **S12** — `feat(server): add product discovery and home feeds api` (approved-only public list `$text` search + category/seller/price/rating/fileType filters + sorts + pagination shape, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; 25/25 live checks pass — committed this session, see `git log`).
+- **S11** — `feat(server): add admin product moderation api` (`27700dc`: admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass).
 - **S10** — `feat(server): add seller product crud with private blob storage` (`27e0621`: seller create forced-pending with active-category + storageKey-prefix checks, own list/detail, update→pending, soft-archive delete; Blob token endpoint with path confinement + ≤100MB, live private upload verified).
 - **S9** — `feat(server): add seller application workflow` (`af9ea39`: buyer submit with duplicate-pending 409, own-status endpoint, admin list/detail, transactional approve flipping role to seller, reject-with-reason; 27/27 live checks pass).
 - **C8** (client) — `feat(client): add reload-safe role route guards` (`75145f1` + recheck fix `091a930` in `pixelmart-client`: auth-profile provider + per-role segment guards, blocked screen, wrong-role → `/unauthorized`, session-wired shells; browser-verified direct-nav + refresh per role). See client `PROJECT_STATUS.md`.
@@ -27,7 +28,7 @@ Last updated: 2026-12-20 (S11 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **S12** — `feat(server): add product discovery and home feeds api` (per master execution order `… → S11 → S12 → C9 → …`): public approved-only `GET /api/products/:id` + search/filter/sort/paginated list, home featured/trending/recent/creators/latest-reviews feeds. No new secrets.
+- **C9** (client, per master execution order `… → S12 → C9 → C10 → S17 → …`) — `feat(client): build hero with marketplace search`. Next server step after C10 is S17 (Gemini recommendations, ⚠️ `GEMINI_API_KEY` gate).
 
 ## Step checklist
 
@@ -42,7 +43,7 @@ Last updated: 2026-12-20 (S11 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] S9 — seller application workflow
 - [x] S10 — seller products + Blob token endpoint (owner Blob store/token provided locally)
 - [x] S11 — admin product moderation
-- [ ] S12 — public discovery + home feeds
+- [x] S12 — public discovery + home feeds
 - [ ] S13 — orders with server price validation
 - [ ] S14 — Stripe checkout + webhook ⚠️ Stripe secrets
 - [ ] S15 — secure downloads + reviews
@@ -54,7 +55,13 @@ Last updated: 2026-12-20 (S11 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S11
+## Files changed at S12
+
+- `src/modules/product/publicProduct.controller.ts` — public DTO mapper (**omits `storageKey`/`rejectionReason`**, embeds `{id,name,image}` seller summary), `listPublicProducts` (approved-only; `$text` search over S5 text index name/description/tags; `categoryId` (+`category` alias)/`sellerId` ObjectId-validated filters, min/max price, `rating` → `avgRating>=$`, `fileType` lowercased equality; sorts `price-asc|price-desc|recent|best-selling`; response `data:{data,total,page,pageSize,totalPages}`; invalid combos → 400), `getPublicProduct` (approved-only else 404), `getHomeFeeds` (featured top-rated 6 / trending top-sales 6 / recent 6, creators `$group`+`$lookup` seller aggregation with `?creatorsLimit=` default 6, latestReviews `$lookup` pipeline limited to approved products with buyer/product summaries).
+- `src/modules/product/home.routes.ts` + mounts: `GET /api/products` + `GET /api/products/:id` added **after** `/me` and `/admin` literals in `product.routes.ts`; `GET /api/home` mounted in `src/app.ts`.
+- `README.md` — discovery/home routes. `AGENTS.md` — sequencing (S12 done, C9 next).
+
+History — files changed at S11:
 
 - `src/modules/product/adminProduct.controller.ts` — `listAdminProducts` (all statuses; zod pagination + optional status/categoryId/search filters; invalid categoryId → 400; newest first), `getAdminProduct`, `approveProduct` (pending-only atomic conditional update → approved + reason unset; non-pending → 409), `rejectProduct` (reason required, stored in `rejectionReason`; pending-only 409), `archiveAdminProduct` (any status → archived, idempotent), `deleteAdminProduct` (hard delete + best-effort private-Blob `del(storageKey)` — failures logged by pathname only, never block moderation; returns the deleted snapshot DTO).
 - `src/modules/product/product.controller.ts` — exported `toProductResponse` + shared `findProductOrThrow` for the admin controller.
@@ -156,7 +163,12 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S11)
+## Tests + results (S12)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Live harness (temp script outside repo, deleted after; DB-seeded sellers/categories/7 products incl. pending+rejected decoys with extreme stats/reviews, built API): **25/25 PASS** — default list approved-only newest-first + pagination shape; public DTO hides `storageKey`/`rejectionReason` and embeds seller; tag text-search + category filter; **all query params combined** (search+category+price range+rating+fileType+sort+pagination) returns exactly the matching product; price-desc / best-selling sorts (pending 99999-sales decoy excluded); rating & sellerId filters; 400s for min>max, rating>5, invalid categoryId, page=0; detail approved 200 / pending 404 / invalid 404; home featured/trending/recent firsts correct, creators aggregation A(3) before B(2), latestReviews exactly 4 with the newest-on-pending review excluded and real newest-approved first; seeded docs cleaned up by id.
+
+History — S11 tests: tsc/build exit 0; live harness 28/28 PASS (admin moderation incl. Blob delete).
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - Live harness (temp script outside repo, deleted after; real seller/admin sign-ups staged in DB, built API): **28/28 PASS** — admin list unauthenticated 401 / seller 403; both pending products listed; status filter, name search, invalid status/categoryId 400s; approve-as-seller 403; approve 200 + re-approve 409; reject blank reason 400, reject with reason stored and visible to the seller via own detail; approve-rejected 409; **hard delete removes the document and its private Blob file** (verified via Blob `list` — no blob remains for the deleted product; seller detail then 404); admin archive + seller archived-filter listing; unknown approve 404; cleanup verified (products/users/category deleted, store swept).
@@ -244,6 +256,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add admin product moderation api`
+- Exact commit message for this step: `feat(server): add product discovery and home feeds api`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S12 only, then STOP.
+- Next step: C9 (client) only, then STOP.

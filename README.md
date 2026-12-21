@@ -111,5 +111,15 @@ Until at least one of them is set, protected routes fail closed with the
   `PATCH …/approve`, `PATCH …/reject` (reason required, stored for the
   seller), `PATCH …/archive`, `DELETE …` (hard delete + Blob cleanup).
 
-Everything else (discovery, orders, payments, …) lands in the S12+ steps
-of `DEVELOPMENT_ROADMAP.md`.
+- Public discovery: `GET /api/products` (approved only; `$text` search
+  over name/description/tags + category/seller/price/rating/fileType
+  filters + price±/recent/best-selling sorts + pagination
+  `{data,total,page,pageSize,totalPages}`), `GET /api/products/:id`
+  (approved only, else 404). Public DTOs embed a seller summary and
+  never expose `storageKey`/`rejectionReason`.
+- `GET /api/home` — featured (top-rated, 6), trending (top sales, 6),
+  recent (6), creators (approved-product-count aggregation),
+  latestReviews (newest 4 on approved products, with buyer/product).
+
+Everything else (orders, payments, …) lands in the S13+ steps of
+`DEVELOPMENT_ROADMAP.md`.
