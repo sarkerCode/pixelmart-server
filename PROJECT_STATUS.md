@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S12 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-server/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (C9 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S12** — `feat(server): add product discovery and home feeds api` (approved-only public list `$text` search + category/seller/price/rating/fileType filters + sorts + pagination shape, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; 25/25 live checks pass — committed this session, see `git log`).
+- **C9** (client) — `feat(client): build hero with marketplace search` (`819dbbc` in `pixelmart-client`: hero headline/search → `/explore?search=…`, asset-type collage, Framer Motion collage with reduced-motion handling; browser-verified submit routing). See client `PROJECT_STATUS.md`.
+- **S12** — `feat(server): add product discovery and home feeds api` (`d18f8c2`: approved-only public list `$text` search + category/seller/price/rating/fileType filters + sorts + pagination shape, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; 25/25 live checks pass).
 - **S11** — `feat(server): add admin product moderation api` (`27700dc`: admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass).
 - **S10** — `feat(server): add seller product crud with private blob storage` (`27e0621`: seller create forced-pending with active-category + storageKey-prefix checks, own list/detail, update→pending, soft-archive delete; Blob token endpoint with path confinement + ≤100MB, live private upload verified).
 - **S9** — `feat(server): add seller application workflow` (`af9ea39`: buyer submit with duplicate-pending 409, own-status endpoint, admin list/detail, transactional approve flipping role to seller, reject-with-reason; 27/27 live checks pass).
@@ -28,7 +29,7 @@ Last updated: 2026-12-20 (S12 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C9** (client, per master execution order `… → S12 → C9 → C10 → S17 → …`) — `feat(client): build hero with marketplace search`. Next server step after C10 is S17 (Gemini recommendations, ⚠️ `GEMINI_API_KEY` gate).
+- **C10** (client, per master execution order `… → C9 → C10 → S17 → …`) — `feat(client): add product card and home discovery sections`. Next server step after C10 is S17 (Gemini recommendations, ⚠️ `GEMINI_API_KEY` gate).
 
 ## Step checklist
 
@@ -258,4 +259,4 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 - Exact commit message for this step: `feat(server): add product discovery and home feeds api`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: C9 (client) only, then STOP.
+- Next step: C10 (client) only, then STOP.
