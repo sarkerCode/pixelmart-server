@@ -18,7 +18,7 @@ interface SellerSummary {
  * `storageKey` (private Blob pathname) and `rejectionReason` (moderation
  * internals) that the seller DTO exposes to its owner/admins.
  */
-async function toPublicProductResponses(products: IProduct[]) {
+export async function toPublicProductResponses(products: IProduct[]) {
   const sellerIds = [...new Set(products.map((p) => String(p.sellerId)))];
   const sellers = sellerIds.length
     ? await User.find({ _id: { $in: sellerIds } }).select("name image").lean()

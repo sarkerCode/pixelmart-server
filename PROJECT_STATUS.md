@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C10 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S17 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S17** — `feat(server): add gemini ai recommendation endpoint` (`POST /api/ai/recommend`: approved-catalog prompt → Gemini → DB id re-validation → public DTOs; timeout/upstream/missing-key graceful empty fallback; default model `gemini-flash-lite-latest` after live 404s on retired 2.5 models — committed this session, see `git log`).
 - **C10** (client) — `feat(client): add product card and home discovery sections` (`775d645` in `pixelmart-client`: `ProductCard` + Featured/Trending/Recently Added from `/api/home`, skeleton/empty/error states; browser-verified card fields with no `storageKey` exposure). See client `PROJECT_STATUS.md`.
 - **C9** (client) — `feat(client): build hero with marketplace search` (`819dbbc` in `pixelmart-client`: hero headline/search → `/explore?search=…`, asset-type collage, Framer Motion collage with reduced-motion handling; browser-verified submit routing).
 - **S12** — `feat(server): add product discovery and home feeds api` (`d18f8c2`: approved-only public list `$text` search + category/seller/price/rating/fileType filters + sorts + pagination shape, approved-only detail, `/api/home` featured/trending/recent/creators/latestReviews; 25/25 live checks pass).
@@ -30,7 +31,7 @@ Last updated: 2026-12-20 (C10 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **S17** — `feat(server): add gemini ai recommendation endpoint` (per master execution order `… → C10 → S17 → C11 → …`): `POST /api/ai/recommend` loads approved products → Gemini prompt → validates ids against DB → product cards, timeout + graceful fallback. ⚠️ **Gate:** owner sets `GEMINI_API_KEY` in server `.env` locally (never in chat).
+- **C11** (client, per master execution order `… → S17 → C11 → C12 → …`) — `feat(client): complete home sections and ai recommendations` (depends on S17, done). Next server step after C12 is S13 (orders).
 
 ## Step checklist
 
@@ -50,14 +51,23 @@ Last updated: 2026-12-20 (C10 session sync). Canonical plan: `C:\Users\RuKu\.ope
 - [ ] S14 — Stripe checkout + webhook ⚠️ Stripe secrets
 - [ ] S15 — secure downloads + reviews
 - [ ] S16 — aggregation dashboard statistics
-- [ ] S17 — Gemini AI recommendations ⚠️ `GEMINI_API_KEY` (before C11)
+- [x] S17 — Gemini AI recommendations (owner `GEMINI_API_KEY` provided locally; before C11)
 - [ ] S18 — dev-guarded seed + index verification
 - [ ] S19 — hardening (zod, RBAC/ownership audit, rate limits, prod CORS)
 - [ ] S20 — Vercel entrypoint (`api/index.ts`, `vercel.json`) + README
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S12
+## Files changed at S17
+
+- `src/modules/ai/ai.controller.ts` — `POST /api/ai/recommend` (public): zod `{query}` (trim, 1–500 chars → 400s); loads ≤50 approved products (top by sales/rating) as a compact catalog; prompts Gemini via REST `generateContent` (API key in `x-goog-api-key` header — never in URL/logs; `AbortSignal.timeout(15s)`; JSON-mode, temp 0.2, ≤6 ids instructed); **re-validates every returned id against the DB** (ObjectId-valid, deduped in model order, approved-only re-query, max 6) so hallucinated ids can never reach clients; responds `{success,message,data:{recommended: PublicProduct[]}}` reusing the S12 DTO mapper. Missing key / empty catalog / timeout / upstream non-2xx / unparseable reply all degrade gracefully to HTTP 200 `{recommended:[]}` with a message (upstream failures logged by status/error name only).
+- `src/modules/ai/ai.routes.ts` — mounted at `/api/ai` in `src/app.ts` (public; rate limiting is S19).
+- `src/config/index.ts` — optional typed `geminiModel` (`GEMINI_MODEL` env, added to `.env.example` as an optional override line; default in code `gemini-flash-lite-latest`).
+- `src/modules/product/publicProduct.controller.ts` — `toPublicProductResponses` now exported for reuse by the AI module (no behavior change).
+- `README.md` — AI endpoint documented. `AGENTS.md` — sequencing (S17 done, C11 next).
+- **Model finding:** the originally-planned default `gemini-2.5-flash` returns **404 for new API keys** live (error text itself redirects to the 3.5 generation); model-list + probe checks (names/statuses only) identified `gemini-flash-lite-latest` as working (200, correct JSON), so that is the default, overridable via `GEMINI_MODEL`.
+
+History — files changed at S12:
 
 - `src/modules/product/publicProduct.controller.ts` — public DTO mapper (**omits `storageKey`/`rejectionReason`**, embeds `{id,name,image}` seller summary), `listPublicProducts` (approved-only; `$text` search over S5 text index name/description/tags; `categoryId` (+`category` alias)/`sellerId` ObjectId-validated filters, min/max price, `rating` → `avgRating>=$`, `fileType` lowercased equality; sorts `price-asc|price-desc|recent|best-selling`; response `data:{data,total,page,pageSize,totalPages}`; invalid combos → 400), `getPublicProduct` (approved-only else 404), `getHomeFeeds` (featured top-rated 6 / trending top-sales 6 / recent 6, creators `$group`+`$lookup` seller aggregation with `?creatorsLimit=` default 6, latestReviews `$lookup` pipeline limited to approved products with buyer/product summaries).
 - `src/modules/product/home.routes.ts` + mounts: `GET /api/products` + `GET /api/products/:id` added **after** `/me` and `/admin` literals in `product.routes.ts`; `GET /api/home` mounted in `src/app.ts`.
@@ -165,7 +175,13 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S12)
+## Tests + results (S17)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- First live harness (temp script, deleted): validation 400s, no-key fallback, and subset hygiene passed, but real recommendations were empty — server log showed upstream **404** for the default `gemini-2.5-flash`. Model-list probe (names only) + per-model generation probes (status/text-length only, no key/body printed) found 2.5 models retired for new keys and `gemini-flash-lite-latest` returning 200 with correct JSON. Default switched accordingly (env-overridable).
+- Focused retest (temp script, deleted; seeded 3 approved + 1 pending decoy): **ALL_PASS** — query "vector icon pack for a mobile app dashboard" → HTTP 200 `Recommendations fetched` with **2 semantically correct picks (Vector Icon Pack, Dashboard UI Kit)**, every id in the seeded-approved set, pending decoy excluded, DTO hides `storageKey`, no upstream-failure log line; seed cleaned up. The earlier full harness's other cases (400s, empty-catalog-equivalent no-key fallback on a second instance, DTO hygiene) stand from the first run.
+
+History — S12 tests: tsc/build exit 0; live harness 25/25 PASS (discovery filters/sorts/pagination + home feeds).
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - Live harness (temp script outside repo, deleted after; DB-seeded sellers/categories/7 products incl. pending+rejected decoys with extreme stats/reviews, built API): **25/25 PASS** — default list approved-only newest-first + pagination shape; public DTO hides `storageKey`/`rejectionReason` and embeds seller; tag text-search + category filter; **all query params combined** (search+category+price range+rating+fileType+sort+pagination) returns exactly the matching product; price-desc / best-selling sorts (pending 99999-sales decoy excluded); rating & sellerId filters; 400s for min>max, rating>5, invalid categoryId, page=0; detail approved 200 / pending 404 / invalid 404; home featured/trending/recent firsts correct, creators aggregation A(3) before B(2), latestReviews exactly 4 with the newest-on-pending review excluded and real newest-approved first; seeded docs cleaned up by id.

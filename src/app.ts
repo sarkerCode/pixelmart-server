@@ -9,6 +9,7 @@ import { corsMiddleware } from "./middleware/cors";
 import { requestLogger } from "./middleware/logger";
 import { securityHeaders } from "./middleware/security";
 import { categoryRouter } from "./modules/category/category.routes";
+import { aiRouter } from "./modules/ai/ai.routes";
 import { homeRouter } from "./modules/product/home.routes";
 import { productRouter } from "./modules/product/product.routes";
 import { sellerApplicationRouter } from "./modules/sellerApplication/sellerApplication.routes";
@@ -51,6 +52,7 @@ app.use("/api/categories", categoryRouter);
 app.use("/api/seller-applications", sellerApplicationRouter);
 app.use("/api/products", productRouter);
 app.use("/api/home", homeRouter);
+app.use("/api/ai", aiRouter);
 app.use("/api/users", userRouter);
 app.use("/api/uploads", uploadRouter);
 

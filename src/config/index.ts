@@ -20,6 +20,8 @@ export interface Env {
   stripeSecretKey?: string;
   stripeWebhookSecret?: string;
   geminiApiKey?: string;
+  /** Optional Gemini model override (S17); defaults in the AI module. */
+  geminiModel?: string;
 }
 
 function optional(name: string): string | undefined {
@@ -96,6 +98,7 @@ function loadEnv(): Env {
     stripeSecretKey: optional("STRIPE_SECRET_KEY"),
     stripeWebhookSecret: optional("STRIPE_WEBHOOK_SECRET"),
     geminiApiKey: optional("GEMINI_API_KEY"),
+    geminiModel: optional("GEMINI_MODEL"),
   });
 }
 

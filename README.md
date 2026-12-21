@@ -121,5 +121,13 @@ Until at least one of them is set, protected routes fail closed with the
   recent (6), creators (approved-product-count aggregation),
   latestReviews (newest 4 on approved products, with buyer/product).
 
+- `POST /api/ai/recommend` `{query}` (public) — loads up to 50 approved
+  products, asks Gemini (`GEMINI_MODEL` env or default
+  `gemini-flash-lite-latest`, 15s timeout) to rank them, then
+  **re-validates every returned id against the DB** (approved only,
+  order preserved) and returns public DTOs as `data.recommended`.
+  Missing key / timeout / upstream / parse failures degrade gracefully
+  to HTTP 200 `{data:{recommended:[]}}` with an explanatory message.
+
 Everything else (orders, payments, …) lands in the S13+ steps of
 `DEVELOPMENT_ROADMAP.md`.
