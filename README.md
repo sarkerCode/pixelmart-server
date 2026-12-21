@@ -92,5 +92,11 @@ Until at least one of them is set, protected routes fail closed with the
   `PATCH /api/categories/:id`, `PATCH /api/categories/:id/status`
   (admin; activate/deactivate via `{isActive}`; duplicate names → 409).
 
-Everything else (seller applications, products, orders, payments, …)
-lands in the S9+ steps of `DEVELOPMENT_ROADMAP.md`.
+- `POST /api/seller-applications` (buyer; one pending at a time),
+  `GET /api/seller-applications/me` (own latest status),
+  `GET /api/seller-applications`, `GET /api/seller-applications/:id`,
+  `PATCH /:id/approve` (transactional role flip), `PATCH /:id/reject`
+  (reason required) — admin routes behind `verifyAdmin`.
+
+Everything else (products, orders, payments, …) lands in the S10+ steps
+of `DEVELOPMENT_ROADMAP.md`.

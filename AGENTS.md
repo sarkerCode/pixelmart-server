@@ -1,6 +1,6 @@
 # PixelMart server — agent instructions
 
-Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md` (locked 2026-12-20). Done so far: S1 Express+TS skeleton + health, S2 typed env config, S3 `globalThis`-cached Mongoose connect, S4 middleware + central errors, S5 marketplace models/indexes, S6 JWT verification + RBAC (`src/middleware/auth.ts`, see `README.md`), S7 users/admin APIs + ImgBB proxy (`src/modules/user`, `src/modules/upload`), and S8 category management (`src/modules/category`); C8 (client role guards) is the next step in the master execution order. Docs mirrors (`DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`) were created at C1 and are kept identical to the client repo.
+Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md` (locked 2026-12-20). Done so far: S1 Express+TS skeleton + health, S2 typed env config, S3 `globalThis`-cached Mongoose connect, S4 middleware + central errors, S5 marketplace models/indexes, S6 JWT verification + RBAC (`src/middleware/auth.ts`, see `README.md`), S7 users/admin APIs + ImgBB proxy (`src/modules/user`, `src/modules/upload`), S8 category management (`src/modules/category`), and S9 seller-application workflow (`src/modules/sellerApplication`); S10 (seller products + Blob token) is the next step. Docs mirrors (`DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md`) were created at C1 and are kept identical to the client repo.
 
 ## Session start (every session, both repos)
 

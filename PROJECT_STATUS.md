@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C8 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S9 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C8** (client) — `feat(client): add reload-safe role route guards` (`75145f1` in `pixelmart-client`: auth-profile provider + per-role segment guards, blocked screen, wrong-role → `/unauthorized`, session-wired shells; browser-verified direct-nav + refresh per role). See client `PROJECT_STATUS.md`.
+- **S9** — `feat(server): add seller application workflow` (buyer submit with duplicate-pending 409, own-status endpoint, admin list/detail, transactional approve flipping role to seller, reject-with-reason; 27/27 live checks pass — committed this session, see `git log`).
+- **C8** (client) — `feat(client): add reload-safe role route guards` (`75145f1` + recheck fix `091a930` in `pixelmart-client`: auth-profile provider + per-role segment guards, blocked screen, wrong-role → `/unauthorized`, session-wired shells; browser-verified direct-nav + refresh per role). See client `PROJECT_STATUS.md`.
 - **S8** — `feat(server): add category management api` (`2cbc515`: public active-only list, admin create/rename/activate/deactivate with duplicate-name 409s, `assertCategoryActive` gate for S10; 23/23 live checks pass).
 - **C7** (client) — `feat(client): implement login google auth and redirects` (`f63324b` in `pixelmart-client`: email/password + Google login, DB-role redirects, sanitized `returnTo`, blocked handling; Google keys provided by owner and initiation live-verified). See client `PROJECT_STATUS.md`.
 - **C6** (client) — `feat(client): implement registration with imgbb upload` (`4ca8335` in `pixelmart-client`: `/register` with zod rules, client photo compression, sign-up → ImgBB proxy → profile patch flow; also aligned server `minPasswordLength: 6`. Live sequence 14/14 pass).
@@ -24,7 +25,7 @@ Last updated: 2026-12-20 (C8 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 ## Next checkpoint
 
-- **S9** — `feat(server): add seller application workflow` (per master execution order `… → C8 → S9 → S10 → …`): buyer submit (no duplicate pending) + own status; admin list/detail, approve → atomically role=`seller` + approved, reject with reason. No new secrets.
+- **S10** — `feat(server): add seller product crud with private blob storage` (per master execution order `… → S9 → S10 → …`): seller create (forced pending, active-category check), own list, update (important edit → pending), archive/delete, `POST /api/uploads/blob-token` (seller-only `@vercel/blob/client` token). ⚠️ **Gate:** owner creates a free Vercel Blob store and sets `BLOB_READ_WRITE_TOKEN` in server `.env` locally (never in chat) before S10 coding.
 
 ## Step checklist
 
@@ -36,7 +37,7 @@ Last updated: 2026-12-20 (C8 session sync). Canonical plan: `C:\Users\RuKu\.open
 - [x] S6 — JWT (JWKS/`jose`) + RBAC middleware (depends C5 live)
 - [x] S7 — users/admin + ImgBB proxy (owner `IMGBB_API_KEY` provided locally)
 - [x] S8 — categories API
-- [ ] S9 — seller application workflow
+- [x] S9 — seller application workflow
 - [ ] S10 — seller products + Blob token endpoint ⚠️ gate: `BLOB_READ_WRITE_TOKEN`
 - [ ] S11 — admin product moderation
 - [ ] S12 — public discovery + home feeds
@@ -51,7 +52,13 @@ Last updated: 2026-12-20 (C8 session sync). Canonical plan: `C:\Users\RuKu\.open
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S8
+## Files changed at S9
+
+- `src/modules/sellerApplication/sellerApplication.controller.ts` — submit (buyer-only via route guard; zod storeName/storeDescription; **409 on duplicate pending**; re-apply after rejection allowed), own-status (`GET /me` → latest application or `data:null`), admin list (status filter + pagination, applicant summaries), admin detail (404-safe), **approve inside a Mongoose transaction** (`session.withTransaction`: re-reads application, requires pending else 409, flips status→approved + clears reason, sets user role=`seller` — both or neither, verified on Atlas), reject (reason required/stored, pending-only 409, atomic `findOneAndUpdate` on `{status:"pending"}`).
+- `src/modules/sellerApplication/sellerApplication.routes.ts` — mounted at `/api/seller-applications`: POST `/` (verifyToken+verifyBuyer), GET `/me` (verifyToken), GET `/` + GET `/:id` + PATCH `/:id/approve|reject` (verifyToken+verifyAdmin).
+- `src/app.ts` — router mount. `README.md` — routes list. `AGENTS.md` — sequencing (S9 done, S10 next).
+
+History — files changed at S8:
 
 - `src/modules/category/category.controller.ts` — handlers with zod validation + safe DTO (`id/name/isActive/createdAt/updatedAt`): public active-only list (alphabetical), admin all-list, create (201), rename (PATCH), activate/deactivate (PATCH `/:id/status` `{isActive:boolean}`). Duplicate names rejected case-insensitively pre-check **and** via unique-index catch → **409**; blank/too-long names and non-boolean status → 400; invalid/unknown ids → 404.
 - `src/modules/category/category.routes.ts` — `GET /` public; `GET /all`, `POST /`, `PATCH /:id`, `PATCH /:id/status` behind `verifyToken`+`verifyAdmin`. Mounted at `/api/categories`.
@@ -132,7 +139,12 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S8)
+## Tests + results (S9)
+
+- `npx tsc --noEmit` — exit 0 (after fixing transaction-captured variable narrowing). `npm run build` — exit 0.
+- Live harness (temp script outside repo, deleted after; real sign-ups + DB-staged admin, built API on the owner-configured port): **27/27 PASS** — submit unauthenticated 401 / admin-role 403 / blank fields 400; own-status null before applying; submit 201 pending; duplicate pending 409; own-status pending; buyer denied admin list; admin list/detail with applicant email; unknown detail 404; approve-as-buyer 403; reject without reason 400; reject with reason stored; approve-rejected 409; own status shows rejection; resubmit 201; **approve 200 + DB role flipped to seller in the same transaction** (verified directly in Mongo; Atlas transaction support confirmed live) and the pre-approval JWT resolves `seller` via `/me` (DB-current authz); re-approve 409; unrelated user own-status null; cleanup verified (2 applications + 3 users deleted).
+
+History — S8 tests: tsc/build exit 0; live harness 23/23 PASS (categories CRUD/activate/409s).
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - Live harness (temp script outside repo, deleted after; real sign-ups + DB-staged admin, built API): **23/23 PASS** — public list 200; create unauthenticated 401 / buyer 403 / blank name 400; admin create 201 active; duplicate + different-case duplicate 409; public list contains it; rename 200; deactivate removes it publicly while admin `/all` still shows it (buyer 403 / unauthenticated 401 on `/all`); reactivate restores it publicly; unknown/invalid id 404; non-boolean status 400; test category + users deleted after. The S10 inactive-category gate (`assertCategoryActive`) is implemented but only exercisable once product endpoints exist at S10.
@@ -192,6 +204,7 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 - Resolved: owner added server `.env` `IMGBB_API_KEY`, `BETTER_AUTH_URL`, `CLIENT_URL` (all name-verified present at S7 start; values never printed/read by the agent). S7 tests ran against the real loaded env (no injection needed).
 - Upcoming gates: S10 `BLOB_READ_WRITE_TOKEN` ⚠️ (owner creates free Vercel Blob store), S14 Stripe keys, S17 `GEMINI_API_KEY`. Rate limiting for upload/AI is S19 hardening (not S7).
+- Resolved by S9: server `BETTER_AUTH_URL`/`CLIENT_URL`/`IMGBB_API_KEY` all set locally (owner-added at S7); S9 needed no new secrets. Client `NEXT_PUBLIC_API_URL` is now also set locally (owner, port 5000) per the C8 recheck.
 - Upcoming gates: S6 needs C5 JWT live (`BETTER_AUTH_URL` = client origin; `CLIENT_URL` for CORS at S4), S7 `IMGBB_API_KEY`, S10 `BLOB_READ_WRITE_TOKEN`, S14 Stripe keys, S17 `GEMINI_API_KEY`. Client-side copy of `MONGODB_URI` in client `.env.local` is still needed at C5.
 
 ## Known issues
@@ -203,6 +216,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add category management api`
+- Exact commit message for this step: `feat(server): add seller application workflow`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S9 only, then STOP.
+- Next step: S10 only, then STOP — gated on owner creating the Vercel Blob store + setting `BLOB_READ_WRITE_TOKEN` locally.
