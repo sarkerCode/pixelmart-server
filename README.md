@@ -106,5 +106,10 @@ Until at least one of them is set, protected routes fail closed with the
   Blob client token for direct-to-Blob product-file uploads (private
   store, ≤100MB, pathname confined to `products/<sellerId>/…`).
 
-Everything else (admin moderation, discovery, orders, payments, …) lands
-in the S11+ steps of `DEVELOPMENT_ROADMAP.md`.
+- Admin product moderation: `GET /api/products/admin` (all statuses,
+  status/category/search filters + pagination), `GET /api/products/admin/:id`,
+  `PATCH …/approve`, `PATCH …/reject` (reason required, stored for the
+  seller), `PATCH …/archive`, `DELETE …` (hard delete + Blob cleanup).
+
+Everything else (discovery, orders, payments, …) lands in the S12+ steps
+of `DEVELOPMENT_ROADMAP.md`.

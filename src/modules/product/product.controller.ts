@@ -62,7 +62,7 @@ const paginationSchema = z.object({
   status: z.enum(["pending", "approved", "rejected", "archived"]).optional(),
 });
 
-function toProductResponse(product: IProduct) {
+export function toProductResponse(product: IProduct) {
   return {
     id: String(product._id),
     name: product.name,
@@ -108,6 +108,18 @@ function assertStorageKeyBelongsToSeller(storageKey: string, sellerId: string): 
   ) {
     throw new ApiError(400, `Storage key must start with ${prefix}`);
   }
+}
+
+/** Shared lookup for admin moderation (no ownership constraint). */
+export async function findProductOrThrow(id: string): Promise<IProduct> {
+  if (!isValidObjectId(id)) {
+    throw new ApiError(404, "Product not found");
+  }
+  const product = await Product.findById(id).lean<IProduct>();
+  if (!product) {
+    throw new ApiError(404, "Product not found");
+  }
+  return product;
 }
 
 async function findOwnProductOrThrow(id: string, sellerId: string): Promise<IProduct> {

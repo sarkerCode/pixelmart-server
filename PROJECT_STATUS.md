@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (S10 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-20 (S11 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **S10** — `feat(server): add seller product crud with private blob storage` (seller create forced-pending with active-category + storageKey-prefix checks, own list/detail, update→pending, soft-archive delete; Blob token endpoint with path confinement + ≤100MB, live private upload verified — committed this session, see `git log`).
+- **S11** — `feat(server): add admin product moderation api` (admin list all statuses + filters/pagination, approve, reject-with-stored-reason, archive, hard delete with Blob cleanup; 28/28 live checks pass — committed this session, see `git log`).
+- **S10** — `feat(server): add seller product crud with private blob storage` (`27e0621`: seller create forced-pending with active-category + storageKey-prefix checks, own list/detail, update→pending, soft-archive delete; Blob token endpoint with path confinement + ≤100MB, live private upload verified).
 - **S9** — `feat(server): add seller application workflow` (`af9ea39`: buyer submit with duplicate-pending 409, own-status endpoint, admin list/detail, transactional approve flipping role to seller, reject-with-reason; 27/27 live checks pass).
 - **C8** (client) — `feat(client): add reload-safe role route guards` (`75145f1` + recheck fix `091a930` in `pixelmart-client`: auth-profile provider + per-role segment guards, blocked screen, wrong-role → `/unauthorized`, session-wired shells; browser-verified direct-nav + refresh per role). See client `PROJECT_STATUS.md`.
 - **S8** — `feat(server): add category management api` (`2cbc515`: public active-only list, admin create/rename/activate/deactivate with duplicate-name 409s, `assertCategoryActive` gate for S10; 23/23 live checks pass).
@@ -26,7 +27,7 @@ Last updated: 2026-12-20 (S10 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **S11** — `feat(server): add admin product moderation api` (per master execution order `… → S10 → S11 → S12 → …`): admin list all statuses (+filter/pagination), approve, reject (reason required + stored for seller), archive, delete. No new secrets.
+- **S12** — `feat(server): add product discovery and home feeds api` (per master execution order `… → S11 → S12 → C9 → …`): public approved-only `GET /api/products/:id` + search/filter/sort/paginated list, home featured/trending/recent/creators/latest-reviews feeds. No new secrets.
 
 ## Step checklist
 
@@ -40,7 +41,7 @@ Last updated: 2026-12-20 (S10 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] S8 — categories API
 - [x] S9 — seller application workflow
 - [x] S10 — seller products + Blob token endpoint (owner Blob store/token provided locally)
-- [ ] S11 — admin product moderation
+- [x] S11 — admin product moderation
 - [ ] S12 — public discovery + home feeds
 - [ ] S13 — orders with server price validation
 - [ ] S14 — Stripe checkout + webhook ⚠️ Stripe secrets
@@ -53,7 +54,14 @@ Last updated: 2026-12-20 (S10 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S10
+## Files changed at S11
+
+- `src/modules/product/adminProduct.controller.ts` — `listAdminProducts` (all statuses; zod pagination + optional status/categoryId/search filters; invalid categoryId → 400; newest first), `getAdminProduct`, `approveProduct` (pending-only atomic conditional update → approved + reason unset; non-pending → 409), `rejectProduct` (reason required, stored in `rejectionReason`; pending-only 409), `archiveAdminProduct` (any status → archived, idempotent), `deleteAdminProduct` (hard delete + best-effort private-Blob `del(storageKey)` — failures logged by pathname only, never block moderation; returns the deleted snapshot DTO).
+- `src/modules/product/product.controller.ts` — exported `toProductResponse` + shared `findProductOrThrow` for the admin controller.
+- `src/modules/product/product.routes.ts` — admin routes under `/api/products/admin` (list/detail/approve/reject/archive/delete), all `verifyToken`+`verifyAdmin`, distinct from seller `DELETE /:id` soft-archive.
+- `README.md` — moderation routes. `AGENTS.md` — sequencing (S11 done, S12 next).
+
+History — files changed at S10:
 
 - `src/modules/product/product.controller.ts` — seller CRUD with zod validation + DTO: create (**forced `pending`**, sellerId from token, server-owned fields stripped; active-category gate via S8 `assertCategoryActive`; `storageKey` confined to `products/<sellerId>/…`; discount<price enforced here per S5 deferral), own list (pagination + status filter), own detail, update (ownership 403 via `assertOwner`; **any content edit → back to `pending` + rejection reason cleared**; archived edits → 400; cross-field discount check against effective price), delete = **soft archive** (idempotent; hard delete is admin-only at S11, preserving order/download references).
 - `src/modules/product/product.routes.ts` — mounted at `/api/products`, all `verifyToken`+`verifySeller`: POST `/`, GET `/me`, GET `/me/:id`, PATCH `/:id`, DELETE `/:id`. Public discovery routes join this router at S12 (below `/me`).
@@ -148,7 +156,12 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S10)
+## Tests + results (S11)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Live harness (temp script outside repo, deleted after; real seller/admin sign-ups staged in DB, built API): **28/28 PASS** — admin list unauthenticated 401 / seller 403; both pending products listed; status filter, name search, invalid status/categoryId 400s; approve-as-seller 403; approve 200 + re-approve 409; reject blank reason 400, reject with reason stored and visible to the seller via own detail; approve-rejected 409; **hard delete removes the document and its private Blob file** (verified via Blob `list` — no blob remains for the deleted product; seller detail then 404); admin archive + seller archived-filter listing; unknown approve 404; cleanup verified (products/users/category deleted, store swept).
+
+History — S10 tests: tsc/build exit 0; product matrix + Blob token issuance passed, real private upload via SDK `handleUploadUrl` flow verified, test blob deleted.
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - Live harness (temp script outside repo, deleted after; real sign-ups staged to sellers in DB, built API on port 5000): product matrix **all PASS** — create unauthenticated 401 / buyer 403 / inactive category 400 / unknown category 404 / discount≥price 400 / wrong-prefix storageKey 400; valid create 201 with forced `pending`, token sellerId, `totalSales` 0 despite forged fields, `fileType` lowercased; own list isolation (other seller sees none); other-seller update 403; own price update stays pending; DB-approved product edit → back to `pending` with rejection reason cleared; delete archives (idempotent), archived edit 400; cleanup verified (products/users/categories deleted). Blob: buyer token-request 403, missing pathname 400, wrong prefix 400, seller token issued 200 — then a **real private upload through the SDK `upload()` flow** (`handleUploadUrl` + seller Authorization header → our passthrough) succeeded with matching pathname (focused follow-up harness, since `@vercel/blob` v3 `upload()` has no pre-issued-token option and always fetches via `handleUploadUrl`).
@@ -231,6 +244,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add seller product crud with private blob storage`
+- Exact commit message for this step: `feat(server): add admin product moderation api`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S11 only, then STOP.
+- Next step: S12 only, then STOP.
