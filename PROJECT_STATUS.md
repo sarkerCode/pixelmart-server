@@ -1,10 +1,11 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-20 (C12 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C13 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
-- **C12** (client) — `feat(client): implement explore search filter sort pagination` (`c25b197` in `pixelmart-client`: URL-synced debounced search, category/price/rating/fileType filters, sort, pagination, clear/empty/error states; browser-verified incl. reload; build milestone passed). See client `PROJECT_STATUS.md`.
+- **C13** (client) — `feat(client): build product details page` (`cfc08d6` in `pixelmart-client`: server-fetched approved-only detail, gallery, seller link, rating summary, guest-aware buy actions, real 404; browser-verified). See client `PROJECT_STATUS.md`.
+- **C12** (client) — `feat(client): implement explore search filter sort pagination` (`c25b197` in `pixelmart-client`: URL-synced debounced search, category/price/rating/fileType filters, sort, pagination, clear/empty/error states; browser-verified incl. reload; build milestone passed).
 - **C11** (client) — `feat(client): complete home sections and ai recommendations` (`6cb5930` in `pixelmart-client`: creators + latest-4 reviews from `/api/home`, AI widget live-verified against S17, Why PixelMart, How It Works, seller CTA).
 - **S17** — `feat(server): add gemini ai recommendation endpoint` (`e644724`: `POST /api/ai/recommend` approved-catalog prompt → Gemini → DB id re-validation → public DTOs; timeout/upstream/missing-key graceful empty fallback; default model `gemini-flash-lite-latest` after live 404s on retired 2.5 models). Rechecked before commit (no defects; tsc/build pass).
 - **C10** (client) — `feat(client): add product card and home discovery sections` (`775d645` in `pixelmart-client`: `ProductCard` + Featured/Trending/Recently Added from `/api/home`, skeleton/empty/error states; browser-verified card fields with no `storageKey` exposure). See client `PROJECT_STATUS.md`.
@@ -33,7 +34,7 @@ Last updated: 2026-12-20 (C12 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **C13** (client, per master execution order `… → C12 → C13 → S13 → …`) — `feat(client): build product details page`. Next server step after C13 is S13 (orders).
+- **S13** — `feat(server): add orders api with server price validation` (per master execution order `… → C13 → S13 → C14 → …`): create from cart items with DB-recomputed prices/discounts, reject unapproved/own products, snapshot items; buyer own-only list/detail. No new secrets.
 
 ## Step checklist
 
