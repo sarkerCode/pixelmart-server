@@ -175,6 +175,10 @@ Until at least one of them is set, protected routes fail closed with the
   (productId/rating/search filters) and `PATCH /api/reviews/:id/remove`
   `{reason}` — a soft-remove (`removedAt/removedBy/removalReason`) that
   excludes the review from public lists and ratings (`409` if repeated).
+  Seller read-only list (C25): `GET /api/reviews/seller` (seller role) —
+  live reviews on the caller's own products, optionally `productId`
+  (must be theirs, else 404) and `rating`, paginated with buyer/product
+  summaries.
 
 - Dashboard stats (S16, all `$aggregate`, ownership-scoped):
   `GET /api/stats/buyer` — paid purchases count, total spent, distinct

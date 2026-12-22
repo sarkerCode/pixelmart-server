@@ -45,6 +45,11 @@ const paginationSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+const sellerListQuerySchema = paginationSchema.extend({
+  productId: z.string().trim().optional(),
+  rating: z.coerce.number().int().min(1).max(5).optional(),
+});
+
 const adminListQuerySchema = paginationSchema.extend({
   productId: z.string().trim().optional(),
   rating: z.coerce.number().int().min(1).max(5).optional(),
@@ -278,6 +283,54 @@ export const deleteMyReview: RequestHandler = async (req, res) => {
   await Review.deleteOne({ _id: review._id });
   await recomputeProductRating(String(review.productId));
   res.status(200).json({ success: true, message: "Review deleted", data: { id: String(review._id) } });
+};
+
+/**
+ * Seller read-only list (C25): live reviews on the caller's own products,
+ * optionally filtered by one of those products and by rating.
+ */
+export const listSellerReviews: RequestHandler = async (req, res) => {
+  const parsed = sellerListQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new ApiError(400, firstIssue(parsed.error));
+  }
+  const { page, pageSize, productId, rating } = parsed.data;
+  const sellerId = getAuthUserId(req);
+
+  const ownProducts = await Product.find({ sellerId }).select("_id").lean();
+  const ownIds = ownProducts.map((p) => p._id);
+
+  let productIds: typeof ownIds = ownIds;
+  if (productId !== undefined) {
+    if (!isValidObjectId(productId)) {
+      throw new ApiError(400, "Invalid productId");
+    }
+    if (!ownIds.some((id) => String(id) === productId)) {
+      throw new ApiError(404, "Product not found");
+    }
+    productIds = ownIds.filter((id) => String(id) === productId);
+  }
+
+  const filter = {
+    productId: { $in: productIds },
+    ...NOT_REMOVED,
+    ...(rating !== undefined ? { rating } : {}),
+  };
+  const total = await Review.countDocuments(filter);
+  const reviews = await Review.find(filter)
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * pageSize)
+    .limit(pageSize)
+    .lean<IReview[]>();
+
+  res.status(200).json({
+    success: true,
+    message: "Reviews fetched",
+    data: {
+      reviews: await toReviewResponses(reviews, { withProduct: true }),
+      pagination: { total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
+    },
+  });
 };
 
 /** Admin moderation list: all reviews (incl. removed flags), optional product/rating/search filters. */
