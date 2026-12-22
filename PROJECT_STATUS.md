@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (S20 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C30 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C30** (client) — `docs(client): finalize readme and production readiness` (project README, SEO metadata, a11y heading fix, env audit clean, Vercel checklist, 65/65 route load/reload smoke). **The full master plan (C1–C30, S1–S20) is complete.** See client `PROJECT_STATUS.md`.
 - **S20** — `docs(server): add vercel production entrypoint and readme` (`api/index.ts` serverless handler (cached DB connect → Express), `vercel.json` rewrites + 60s duration, `typecheck:api` script, full README with env table/deployment; entrypoint smoke 4/4). **All server checkpoints S1–S20 are done.**
 - **S19** — `feat(server): harden validation security and production cors` (rate limits on AI/uploads with Vercel trust-proxy, explicit 1MB JSON cap + 413 mapping, production CORS audit with boot warning, full route RBAC/ownership audit; 8/8 + 5/5 live checks). Owner Stripe/Vercel notes: the two Stripe secrets also go on the **server** Vercel project only, with the webhook secret from the Dashboard endpoint at `https://<server-domain>/api/payments/webhook`.
 - **C29** (client) — `feat(client): add admin payments and review moderation`; server companion `GET /api/payments/admin` (safe ledger DTO; live check 16/16). See client `PROJECT_STATUS.md`.
@@ -57,7 +58,7 @@ Last updated: 2026-12-22 (S20 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C30** (client, per master execution order `… → S20 → C30`) — `docs(client): finalize readme and production readiness`: README (name/purpose/live URLs/features/npm packages), SEO metadata, a11y/responsive audit, env audit (no secrets), Vercel env checklist, production build + reload/private-route smoke. No new secrets.
+- None — all checkpoints C1–C30 and S1–S20 are complete. Remaining work is owner deployment (two Vercel projects + env vars per `ENV_SETUP.md`; server `CLIENT_URL` = client domain, client `NEXT_PUBLIC_API_URL` = server domain; production Google OAuth callback; Stripe webhook endpoint at `https://<server-domain>/api/payments/webhook`).
 
 ## Step checklist
 
@@ -497,6 +498,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `docs(server): add vercel production entrypoint and readme`
+- Exact commit message for the last completed step (S20): `docs(server): add vercel production entrypoint and readme` (`d381db8`); C30 client commit is in the client repo (`docs(client): finalize readme and production readiness`).
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
-- Next step: C30 (client final polish/production readiness) only, then STOP. All server steps are complete.
+- Next step: none planned in the master plan — owner deployment remains.
