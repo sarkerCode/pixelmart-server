@@ -18,6 +18,13 @@ npm run start          # node dist/server.js
 Verify locally: `npx tsc --noEmit && npm run build`, then
 `GET /api/health` returns database state.
 
+Optional dev seed: `npm run seed` inserts demo categories, 2 sellers,
+3 buyers, 8 approved products (with tiny placeholder Blob files when
+`BLOB_READ_WRITE_TOKEN` is set) and reviews, and ensures indexes.
+It is idempotent (re-runs reuse natural keys) and refuses
+`NODE_ENV=production` unless `--force` is passed. Seed users are
+display-only accounts (no passwords — they cannot sign in).
+
 ## Authentication flow (S6)
 
 Auth lives in the **client** (Better Auth inside Next.js, C5); this server
