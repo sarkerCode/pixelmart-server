@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { assertOwner, getAuthUserId } from "../../middleware/auth";
 import { ApiError } from "../../utils/ApiError";
+import { Payment } from "../payment/payment.model";
 import { Product, type IProduct } from "../product/product.model";
 import { Order, type IOrder } from "./order.model";
 
@@ -73,6 +74,21 @@ export async function toOrderResponses(orders: IOrder[]) {
     ]),
   );
 
+  // Latest paid transaction per order (C19 detail dialog): resolved in one
+  // query for the whole page; pending attempts are not exposed.
+  const orderIds = orders.map((o) => o._id);
+  const paidPayments = orderIds.length
+    ? await Payment.find({ orderId: { $in: orderIds }, status: "paid" })
+        .select("orderId transactionId validatedAt")
+        .sort({ validatedAt: -1 })
+        .lean()
+    : [];
+  const transactionByOrder = new Map<string, string>();
+  for (const payment of paidPayments) {
+    const key = String(payment.orderId);
+    if (!transactionByOrder.has(key)) transactionByOrder.set(key, payment.transactionId);
+  }
+
   return orders.map((order) => ({
     id: String(order._id),
     buyerId: String(order.buyerId),
@@ -89,6 +105,7 @@ export async function toOrderResponses(orders: IOrder[]) {
     paymentStatus: order.paymentStatus,
     orderStatus: order.orderStatus,
     paidAt: order.paidAt ?? null,
+    transactionId: transactionByOrder.get(String(order._id)) ?? null,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   }));
