@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C26 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C27 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C27** (client) — `feat(client): add admin users and seller applications` (users manage dialog + applications review queue on S7/S9 endpoints; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
 - **C26** (client) — `feat(client): add admin dashboard overview` (`/dashboard/admin` from S16 with charts + category distribution; admin navy sidebar; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
 - **C25** (client) — `feat(client): add seller reviews and profile pages`; server companion `GET /api/reviews/seller` (seller-scoped read-only reviews with product/rating filters; live check 14 pass + 1 explained artifact). See client `PROJECT_STATUS.md`.
 - **C24** (client) — `feat(client): add seller sales and earnings pages`; server companion `GET /api/stats/seller/sales` (seller-scoped paid order lines with gross/10%/90% per row + totals, paginated; live check 12/12 incl. the endpoint). See client `PROJECT_STATUS.md`.
@@ -52,7 +53,7 @@ Last updated: 2026-12-22 (C26 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **C27** (client, per master execution order `… → C26 → C27 → C28 → …`) — `feat(client): add admin users and seller applications`: users table/detail/role/block with last-admin note + seller-application review (approve/reject). No new secrets.
+- **C28** (client, per master execution order `… → C27 → C28 → C29 → …`) — `feat(client): add admin products and orders management`: admin products (all statuses, approve/reject+reason/archive/delete) + orders (search/filter/detail; no mark-paid UI). Orders likely needs an admin list endpoint at that step. No new secrets.
 
 ## Step checklist
 
@@ -79,7 +80,11 @@ Last updated: 2026-12-22 (C26 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C26 (client)
+## Files changed at C27 (client)
+
+- `admin-users.tsx` (table + manage dialog) + `admin-seller-applications.tsx` (queue + approve/reject dialog); admin pages; related list types. No server code changed at C27. See client `PROJECT_STATUS.md`.
+
+History — files changed at C26 (client):
 
 - `admin-overview.tsx` + `/dashboard/admin` page (S16 stats: cards, revenue/registrations charts, category distribution); `dashboard-shell.tsx` admin navy sidebar; `AdminStats` type. No server code changed at C26. See client `PROJECT_STATUS.md`.
 
@@ -293,6 +298,8 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+History — C27 tests (client): typecheck/lint/build exit 0; both admin routes smoke 200; backing endpoints live-verified at S7/S9.
+
 History — C26 tests (client): typecheck/lint/build exit 0; `/dashboard/admin` smoke 200; S16 figures live-verified at S16.
 
 History — C25 tests: server+client typecheck/lint/build exit 0; live check 14 pass + 1 explained harness artifact (dangling seeded buyer id → null buyer, correct DTO behavior); filters/scoping/404/400/401 verified, cleanup verified.
@@ -444,6 +451,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for the last completed server step: `feat(server): add seller reviews list endpoint` (`a59c042`); C26 client commit is in the client repo (`feat(client): add admin dashboard overview`).
+- Exact commit message for the last completed server step: `feat(server): add seller reviews list endpoint` (`a59c042`); C27 client commit is in the client repo (`feat(client): add admin users and seller applications`).
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
-- Next step: C27 (admin users + seller applications) only, then STOP.
+- Next step: C28 (admin products + orders) only, then STOP.
