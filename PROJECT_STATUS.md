@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C15 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (S15 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S15** — `feat(server): add secure downloads and reviews api` (`src/modules/download` + `src/modules/review`: paid-order-gated private Blob streaming download, never exposing token/URL; paid-only one-per-buyer reviews with own CRUD, admin soft-remove+reason, rating recompute; model extended with removal fields; 36/36 live checks incl. real private Blob round-trip).
 - **C15** (client) — `feat(client): add stripe flow and payment result pages` (checkout → S13 order → S14 session redirect with same-order retry; success/cancelled pages poll server-verified order status, redirect params never trusted; typecheck/lint/build pass, route smoke 6/6). See client `PROJECT_STATUS.md`.
 - **S14** — `feat(server): integrate stripe checkout and webhook` (`src/modules/payment`: hosted Checkout Session from the server order snapshot, raw-body signature-verified webhook, transactional exactly-once paid transition + `totalSales` increments; 17/17 live checks incl. real test-mode session creation and signed-webhook replay). Owner provided `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` locally (names verified, values never printed).
 - **C14** (client) — `feat(client): add cart and checkout pages` (`lib/cart.tsx` localStorage store, `/cart`, protected `/checkout` posting to S13 with server-confirmed totals + inline revalidation errors; typecheck/lint/build pass, cart store 8/8 + route smoke 8/8). See client `PROJECT_STATUS.md`.
@@ -38,7 +39,7 @@ Last updated: 2026-12-22 (C15 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **S15** — `feat(server): add secure downloads and reviews api` (per master execution order `… → C15 → S15 → C16 → …`): `GET /api/downloads/:productId` — buyer + paid order containing the product → private Blob read server-side (never expose token/public URL), else 403. Reviews: paid-only create, 1 per buyer/product, own update/delete, seller-cannot-review-own, admin remove+reason, recompute `avgRating`/`ratingCount`. No new secrets.
+- **C16** (client, per master execution order `… → S15 → C16 → C17 → …`) — `feat(client): implement product review interface`: verified reviews list on `/products/[id]`; eligible buyer create/edit/delete own (confirm dialog, toasts); seller-own-product blocked in UI + server. No new secrets.
 
 ## Step checklist
 
@@ -56,7 +57,7 @@ Last updated: 2026-12-22 (C15 session sync). Canonical plan: `C:\Users\RuKu\.ope
 - [x] S12 — public discovery + home feeds
 - [x] S13 — orders with server price validation
 - [x] S14 — Stripe checkout + webhook (owner Stripe keys provided locally)
-- [ ] S15 — secure downloads + reviews
+- [x] S15 — secure downloads + reviews
 - [ ] S16 — aggregation dashboard statistics
 - [x] S17 — Gemini AI recommendations (owner `GEMINI_API_KEY` provided locally; before C11)
 - [ ] S18 — dev-guarded seed + index verification
@@ -65,7 +66,14 @@ Last updated: 2026-12-22 (C15 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C15 (client)
+## Files changed at S15
+
+- `src/modules/download/download.controller.ts` + routes (mounted `/api/downloads`): buyer + paid order containing the product (else 403; unknown product 404), then **streams the private Blob server-side** via `@vercel/blob` `get(storageKey, {access: "private", token})` with `Content-Disposition: attachment` + length; token/URL never reach the client; missing blob → 404, upstream read failure → 502, missing token config → 500.
+- `src/modules/review/review.controller.ts` + routes (mounted `/api/reviews`): `POST /` paid-only create (own-product 403, duplicate 409 incl. unique-index catch), `GET /product/:id` public paginated list, `GET /me` own (removed flagged), `PATCH`/`DELETE /:id` own-only (removed reviews locked at 409), admin `GET /` (productId/rating/search filters) + `PATCH /:id/remove` `{reason}` soft-remove. Every mutation recomputes `avgRating`/`ratingCount` from live reviews.
+- `src/modules/review/review.model.ts` — added soft-remove fields `removedAt`/`removedBy`/`removalReason` (removed reviews excluded from public lists + ratings; the unique buyer+product index still blocks replacements).
+- `src/app.ts` mounts, `README.md` contracts, `AGENTS.md` sequencing (S15 done, C16 next). No new dependencies (reuses `@vercel/blob` from S10), no new env vars.
+
+History — files changed at C15 (client):
 
 - `components/cart/checkout-page.tsx` — order → clear cart → S14 session redirect; same-order retry-payment card if session creation fails after order creation.
 - `components/cart/payment-result.tsx` + `app/(public)/checkout/{success,cancelled}/page.tsx` — server-verified result states via 3s polling of `GET /api/orders/:id` while pending; paid/confirming/cancelled/retry states; `session_id` deliberately ignored as proof.
@@ -208,6 +216,11 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+## Tests + results (S15)
+
+- `npx tsc --noEmit` — exit 0 (after fixing `Review.create` document typing). `npm run build` — exit 0.
+- Live harness (temp script outside repo, deleted after; real private Blob `put` of test content + sign-ups staged buyer/buyer2/seller/admin + DB-seeded paid/pending orders, built API): **36/36 PASS** — downloads: 401/403 seller/403 non-purchaser/403 pending-only, **200 exact bytes + attachment/length headers for the paid owner**, unknown+invalid 404, missing-blob 404. Reviews: 401, seller-role 403, unpaid 403, pending-only 403, own-product 403, rating-6 400, create 201 + `avgRating` 5/1, duplicate 409, public list, patch-other 403, patch-empty 400, patch-own 200 → 3/1, admin-list buyer 403, remove-no-reason 400, remove 200 (→0/0, excluded publicly, flagged in `/me`, patch-removed 409, re-remove 409), own delete 200, re-review 201 → 4/1, admin rating filter. First run hit Better Auth signup 429 (rate limit) — harness retry/backoff added, reran clean. Cleanup verified (users/orders/reviews/products/category deleted; test blob `del`eted).
+
 History — C15 tests (client): typecheck/lint/build exit 0 (success/cancelled dynamic routes); route smoke 6/6 PASS on built servers (SSR skeleton on success page, missing-reference state on cancelled without orderId). Full Stripe browser redirect not driven headlessly (legs verified at S14 + here).
 
 ## Tests + results (S14)
@@ -321,6 +334,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for the last completed server step: `feat(server): integrate stripe checkout and webhook` (`3a1ffd1`); C15 client commit is in the client repo (`feat(client): add stripe flow and payment result pages`).
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
-- Next step: S15 (server downloads + reviews) only, then STOP.
+- Exact commit message for this step: `feat(server): add secure downloads and reviews api`
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash in `git log`. The real `.env` was never staged (gitignored).
+- Next step: C16 (client review interface) only, then STOP.

@@ -154,5 +154,20 @@ Until at least one of them is set, protected routes fail closed with the
   Server env: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (each enforced
   at use; missing → 500 `Payments are not configured`).
 
-Everything else (downloads, …) lands in the S15+ steps of
+- Downloads (buyer, S15): `GET /api/downloads/:productId` — requires a
+  **paid** order containing the product (else 403; unknown product 404),
+  then streams the private Blob server-side via
+  `get(storageKey, {access:"private"})` with attachment headers. The Blob
+  token/URL is never exposed; a missing blob reads as 404.
+- Reviews (S15): `POST /api/reviews` `{productId, rating, comment}` —
+  buyer-only, **paid-only**, never your own product (403s), one per
+  buyer/product (409); `GET /api/reviews/product/:id` public paginated
+  list; `GET /api/reviews/me` own reviews (incl. removed, flagged);
+  `PATCH`/`DELETE /api/reviews/:id` own only. Every change recomputes the
+  product's `avgRating`/`ratingCount`. Admin: `GET /api/reviews`
+  (productId/rating/search filters) and `PATCH /api/reviews/:id/remove`
+  `{reason}` — a soft-remove (`removedAt/removedBy/removalReason`) that
+  excludes the review from public lists and ratings (`409` if repeated).
+
+Everything else (aggregation stats, …) lands in the S16+ steps of
 `DEVELOPMENT_ROADMAP.md`.

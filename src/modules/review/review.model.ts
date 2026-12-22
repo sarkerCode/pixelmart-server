@@ -6,6 +6,12 @@ export interface IReview {
   productId: Types.ObjectId;
   rating: number;
   comment: string;
+  // Admin moderation (S15): soft-remove fields. Removed reviews are
+  // excluded from public lists and rating recomputation; the unique
+  // buyer+product index still prevents a replacement review.
+  removedAt?: Date;
+  removedBy?: Types.ObjectId;
+  removalReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +31,9 @@ const reviewSchema = new Schema<IReview>(
       },
     },
     comment: { type: String, required: true, trim: true },
+    removedAt: { type: Date },
+    removedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    removalReason: { type: String, trim: true },
   },
   { timestamps: true },
 );
