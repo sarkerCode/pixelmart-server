@@ -1,9 +1,20 @@
 # PixelMart Server
 
-Express + TypeScript API for PixelMart (see `DEVELOPMENT_ROADMAP.md` for the
-S1–S20 plan and `ARCHITECTURE.md` for the system design). This README grows
-at S20 with the full production/env documentation; the authentication flow
-below is the S6 contract every protected route builds on.
+Express + TypeScript API for PixelMart, a digital-product marketplace:
+auth-verified users (JWT from the Next.js client), seller product
+management with private file storage, orders, Stripe payments,
+downloads, reviews, and dashboard aggregations.
+
+See `DEVELOPMENT_ROADMAP.md` for the S1–S20 plan and `ARCHITECTURE.md`
+for the system design. The authentication flow below is the S6 contract
+every protected route builds on.
+
+- **Live API:** _pending deployment_ (`https://<pixelmart-server>.vercel.app`)
+- **Stack:** Node.js, Express 5, TypeScript (strict), MongoDB Atlas via
+  Mongoose 9, `jose` (JWKS JWT verification), Stripe, Vercel Blob,
+  Multer + ImgBB proxy, Gemini (AI recommendations), Zod validation,
+  Helmet, CORS allowlist, express-rate-limit.
+- **Companion client:** `pixelmart-client` (Next.js 16, Better Auth).
 
 ## Local development
 
@@ -15,8 +26,38 @@ npm run build          # tsc -> dist/
 npm run start          # node dist/server.js
 ```
 
+Scripts: `dev`, `build`, `start`, `typecheck`, `typecheck:api` (checks the
+Vercel entrypoint), `seed` (dev-guarded demo data, below).
+
 Verify locally: `npx tsc --noEmit && npm run build`, then
 `GET /api/health` returns database state.
+
+## Environment variables
+
+Names only here; values live in your local `.env` / Vercel settings (see
+`ENV_SETUP.md`):
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGODB_URI` | yes | Atlas connection string |
+| `CLIENT_URL` | prod | CORS allowlist origin (+ JWT issuer fallback) |
+| `BETTER_AUTH_URL` | auth | Client origin issuing JWTs (JWKS) |
+| `NODE_ENV` / `PORT` | no | Defaults `development` / `5000` |
+| `IMGBB_API_KEY` | uploads | Server-side ImgBB proxy |
+| `BLOB_READ_WRITE_TOKEN` | files | Private Vercel Blob store (product files) |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | payments | Checkout + webhook verification |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | AI | AI recommendations (model optional) |
+
+## Deployment (Vercel)
+
+This repo is its own Vercel project (preset **Other**): `api/index.ts`
+exports the serverless handler (caches the Mongo connection on
+`globalThis`, then delegates to the Express app) and `vercel.json`
+rewrites every path to `/api/index` (60s max duration). Set the env vars
+above for Production. The Stripe webhook endpoint is
+`https://<server-domain>/api/payments/webhook`; use that endpoint's
+Dashboard signing secret (matching test/live mode) for
+`STRIPE_WEBHOOK_SECRET`. The companion client is a separate project.
 
 Optional dev seed: `npm run seed` inserts demo categories, 2 sellers,
 3 buyers, 8 approved products (with tiny placeholder Blob files when

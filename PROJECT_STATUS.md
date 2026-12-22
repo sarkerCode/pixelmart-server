@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (S19 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (S20 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S20** — `docs(server): add vercel production entrypoint and readme` (`api/index.ts` serverless handler (cached DB connect → Express), `vercel.json` rewrites + 60s duration, `typecheck:api` script, full README with env table/deployment; entrypoint smoke 4/4). **All server checkpoints S1–S20 are done.**
 - **S19** — `feat(server): harden validation security and production cors` (rate limits on AI/uploads with Vercel trust-proxy, explicit 1MB JSON cap + 413 mapping, production CORS audit with boot warning, full route RBAC/ownership audit; 8/8 + 5/5 live checks). Owner Stripe/Vercel notes: the two Stripe secrets also go on the **server** Vercel project only, with the webhook secret from the Dashboard endpoint at `https://<server-domain>/api/payments/webhook`.
 - **C29** (client) — `feat(client): add admin payments and review moderation`; server companion `GET /api/payments/admin` (safe ledger DTO; live check 16/16). See client `PROJECT_STATUS.md`.
 - **C28** (client) — `feat(client): add admin products and orders management`; server companion admin order list/detail (`GET /api/orders/admin(/:id)`, buyer summaries, read-only by design — live check 16/16). See client `PROJECT_STATUS.md`.
@@ -56,7 +57,7 @@ Last updated: 2026-12-22 (S19 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **S20** — `docs(server): add vercel production entrypoint and readme` (per master execution order `… → S19 → S20 → C30`): `api/index.ts` exporting the app, `vercel.json` rewrites → `/api/index`, local build green, README (setup, env table, auth-verification doc, live URLs placeholder), smoke health + products. No new secrets.
+- **C30** (client, per master execution order `… → S20 → C30`) — `docs(client): finalize readme and production readiness`: README (name/purpose/live URLs/features/npm packages), SEO metadata, a11y/responsive audit, env audit (no secrets), Vercel env checklist, production build + reload/private-route smoke. No new secrets.
 
 ## Step checklist
 
@@ -79,11 +80,19 @@ Last updated: 2026-12-22 (S19 session). Canonical plan: `C:\Users\RuKu\.opencode
 - [x] S17 — Gemini AI recommendations (owner `GEMINI_API_KEY` provided locally; before C11)
 - [x] S18 — dev-guarded seed + index verification
 - [x] S19 — hardening (zod, RBAC/ownership audit, rate limits, prod CORS)
-- [ ] S20 — Vercel entrypoint (`api/index.ts`, `vercel.json`) + README
+- [x] S20 — Vercel entrypoint (`api/index.ts`, `vercel.json`) + README
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S19
+## Files changed at S20
+
+- `api/index.ts` (new) — Vercel serverless handler: `connectDB()` (globalThis-cached, S3) before delegating to the Express app; DB failure → 503 JSON without driver details. `app(req, res)` keeps all routing identical to local.
+- `vercel.json` (new) — rewrite `/(.*)` → `/api/index`; `api/index.ts` `maxDuration: 60` (AI has its own 15s timeout; large Blob downloads stream).
+- `tsconfig.api.json` + `typecheck:api` script — type-checks `src` + `api` together without emitting (the main `tsc` build still emits only `src` → `dist`).
+- `README.md` — production README: overview/live-URL placeholder/stack, local scripts, env-name table, Vercel deployment (entrypoint, rewrites, Stripe webhook endpoint/mode), plus the existing auth-flow, hardening, and route documentation.
+- `AGENTS.md` sequencing (S20 done, C30 next). No new dependencies, no new env vars.
+
+History — files changed at S19:
 
 - `src/middleware/rateLimit.ts` (new) — `aiRateLimiter` (30/15min) and `uploadRateLimiter` (40/15min) with draft-8 headers and JSON 429 messages; wired on `POST /api/ai/recommend` and both `POST /api/uploads/*` routes.
 - `src/app.ts` — production-only `trust proxy 1` (real client IP behind Vercel; required by the limiter), boot warning when production has no `CLIENT_URL` (fail-closed CORS would block all browsers), and an explicit `express.json({ limit: "1mb" })` cap.
@@ -319,7 +328,13 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S19)
+## Tests + results (S20)
+
+- `npm run typecheck:api` — exit 0 (entrypoint + src under the second tsconfig). `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Entrypoint smoke (temp script, deleted after; the REAL `api/index.ts` handler driven through a plain node http server on :5056, not the dev server): **4/4 PASS** — `GET /api/health` 200 with `database: connected` (connect middleware works), `GET /api/products?pageSize=2` 200, `GET /api/home` 200, unknown route 404 JSON.
+- Not run locally: `vercel build`/actual Vercel deploy (needs the owner's Vercel project/link); config follows the documented Express-on-Vercel pattern and is covered by the entrypoint smoke.
+
+History — S19 tests:
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - Live harness (temp script, deleted after; built API): **8/8 PASS** — AI 31st request **429** with JSON message + draft-8 `RateLimit` header; upload 41st request 429; oversized JSON → **413** (not 500); Helmet `nosniff` and no `x-powered-by` intact.
@@ -482,6 +497,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): harden validation security and production cors`
+- Exact commit message for this step: `docs(server): add vercel production entrypoint and readme`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
-- Next step: S20 (Vercel production entrypoint + README) only, then STOP.
+- Next step: C30 (client final polish/production readiness) only, then STOP. All server steps are complete.
