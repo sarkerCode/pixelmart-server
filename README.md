@@ -129,5 +129,16 @@ Until at least one of them is set, protected routes fail closed with the
   Missing key / timeout / upstream / parse failures degrade gracefully
   to HTTP 200 `{data:{recommended:[]}}` with an explanatory message.
 
-Everything else (orders, payments, …) lands in the S13+ steps of
+- Orders (buyer): `POST /api/orders` `{items:[{productId, quantity?}]}` —
+  prices are **recomputed from the DB** (client-sent price fields are
+  ignored/stripped): `subtotal` at list price, `discount` = summed
+  `discountPrice` savings, `total` = effective amount; items are
+  snapshotted with `sellerId` + effective unit price; duplicate
+  productIds merge by quantity; missing/unapproved products → 400,
+  own product → 403. `GET /api/orders` (own only, newest first,
+  paginated `{orders, pagination}`), `GET /api/orders/:id` (own only;
+  another buyer's order → 403). Item DTOs embed a product summary
+  `{id, name, image, fileType}`.
+
+Everything else (payments, …) lands in the S14+ steps of
 `DEVELOPMENT_ROADMAP.md`.

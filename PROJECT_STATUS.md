@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C13 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (S13 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S13** — `feat(server): add orders api with server price validation` (`src/modules/order`: buyer create with DB-recomputed prices/discounts, forged-price stripping, unapproved/own-product rejection, item snapshots; own-only paginated list/detail; 22/22 live checks pass).
 - **C13** (client) — `feat(client): build product details page` (`cfc08d6` in `pixelmart-client`: server-fetched approved-only detail, gallery, seller link, rating summary, guest-aware buy actions, real 404; browser-verified). See client `PROJECT_STATUS.md`.
 - **C12** (client) — `feat(client): implement explore search filter sort pagination` (`c25b197` in `pixelmart-client`: URL-synced debounced search, category/price/rating/fileType filters, sort, pagination, clear/empty/error states; browser-verified incl. reload; build milestone passed).
 - **C11** (client) — `feat(client): complete home sections and ai recommendations` (`6cb5930` in `pixelmart-client`: creators + latest-4 reviews from `/api/home`, AI widget live-verified against S17, Why PixelMart, How It Works, seller CTA).
@@ -34,7 +35,7 @@ Last updated: 2026-12-22 (C13 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **S13** — `feat(server): add orders api with server price validation` (per master execution order `… → C13 → S13 → C14 → …`): create from cart items with DB-recomputed prices/discounts, reject unapproved/own products, snapshot items; buyer own-only list/detail. No new secrets.
+- **C14** (client, per master execution order `… → S13 → C14 → S14 → C15 → …`) — `feat(client): add cart and checkout pages`: cart (context+localStorage, dedupe, guest allowed) + cart page + protected `/checkout` sending `{items:[{productId, quantity}]}` to S13, summary subtotal−discount=final, server price revalidation errors surfaced. No new secrets (Stripe keys gate is S14).
 
 ## Step checklist
 
@@ -50,7 +51,7 @@ Last updated: 2026-12-22 (C13 session sync). Canonical plan: `C:\Users\RuKu\.ope
 - [x] S10 — seller products + Blob token endpoint (owner Blob store/token provided locally)
 - [x] S11 — admin product moderation
 - [x] S12 — public discovery + home feeds
-- [ ] S13 — orders with server price validation
+- [x] S13 — orders with server price validation
 - [ ] S14 — Stripe checkout + webhook ⚠️ Stripe secrets
 - [ ] S15 — secure downloads + reviews
 - [ ] S16 — aggregation dashboard statistics
@@ -61,7 +62,14 @@ Last updated: 2026-12-22 (C13 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S17
+## Files changed at S13
+
+- `src/modules/order/order.controller.ts` — buyer order create/list/detail with safe DTOs (items embed a `{id,name,image,fileType}` product summary; no `storageKey` anywhere). Create: zod `{items:[{productId, quantity?}]}` (1–50 items, quantity int 1–99) — **unknown fields such as client-sent prices are stripped**; duplicate productIds merge by summed quantity; prices recomputed in integer cents from the DB (effective price = valid `discountPrice` else `price`; `subtotal` at list price, `discount` = summed savings, `total` = effective amount); **missing product → 400, non-approved → 400, own product → 403**; items snapshotted with `sellerId` + effective unit price; statuses default `pending`/`pending`. List: own-only, newest first, paginated `{orders, pagination}`. Detail: invalid/unknown id → 404, another buyer's order → 403 (`assertOwner`).
+- `src/modules/order/order.routes.ts` — mounted at `/api/orders` in `src/app.ts`; all routes `verifyToken`+`verifyBuyer`. Admin order views arrive at C28.
+- `README.md` — orders routes + contract. `AGENTS.md` — sequencing (S13 done, C14 next).
+- No new dependencies, no new env vars.
+
+History — files changed at S17:
 
 - `src/modules/ai/ai.controller.ts` — `POST /api/ai/recommend` (public): zod `{query}` (trim, 1–500 chars → 400s); loads ≤50 approved products (top by sales/rating) as a compact catalog; prompts Gemini via REST `generateContent` (API key in `x-goog-api-key` header — never in URL/logs; `AbortSignal.timeout(15s)`; JSON-mode, temp 0.2, ≤6 ids instructed); **re-validates every returned id against the DB** (ObjectId-valid, deduped in model order, approved-only re-query, max 6) so hallucinated ids can never reach clients; responds `{success,message,data:{recommended: PublicProduct[]}}` reusing the S12 DTO mapper. Missing key / empty catalog / timeout / upstream non-2xx / unparseable reply all degrade gracefully to HTTP 200 `{recommended:[]}` with a message (upstream failures logged by status/error name only).
 - `src/modules/ai/ai.routes.ts` — mounted at `/api/ai` in `src/app.ts` (public; rate limiting is S19).
@@ -178,7 +186,12 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
-## Tests + results (S17)
+## Tests + results (S13)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Live harness (temp script outside repo, deleted after; real sign-ups buyer/buyer2/seller staged in DB + seeded category and 4 products — discounted/undiscounted approved, pending decoy, buyer-owned — built API): **22/22 PASS** — unauthenticated 401, seller-create 403; forged `price: 0.01/999` fields ignored → 201 with recomputed `subtotal 170 / discount 40 / total 130` and snapshot price 60 + sellerId + embedded product summary; duplicate productIds merged to quantity 3 (total 180); empty items / invalid productId / unknown product / pending product / quantity 0 / quantity 1.5 all 400; own product 403; buyer list shows exactly own 2 orders paginated, other buyer list empty; own detail 200, other-buyer detail 403, unknown/invalid id 404. First run failed 11 checks due to a harness bug (seeded collection `product` instead of `products` — server correctly returned "Product not found"); fixed harness and reran clean. Cleanup verified (users/orders/products/category deleted); servers stopped.
+
+History — S17 tests:
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
 - First live harness (temp script, deleted): validation 400s, no-key fallback, and subset hygiene passed, but real recommendations were empty — server log showed upstream **404** for the default `gemini-2.5-flash`. Model-list probe (names only) + per-model generation probes (status/text-length only, no key/body printed) found 2.5 models retired for new keys and `gemini-flash-lite-latest` returning 200 with correct JSON. Default switched accordingly (env-overridable).
@@ -277,6 +290,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add product discovery and home feeds api`
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash is in `git log`. The real `.env` was never staged (gitignored).
-- Next step: S17 only, then STOP — gated on owner providing `GEMINI_API_KEY` locally.
+- Exact commit message for this step: `feat(server): add orders api with server price validation`
+- `Git committed: NO` — per `AGENTS.md` handoff rule (this session had no commit override). The real `.env` was never staged (gitignored).
+- Next step: C14 (client cart + checkout) only, then STOP.
