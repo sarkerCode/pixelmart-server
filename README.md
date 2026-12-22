@@ -145,7 +145,12 @@ Until at least one of them is set, protected routes fail closed with the
   own product → 403. `GET /api/orders` (own only, newest first,
   paginated `{orders, pagination}`), `GET /api/orders/:id` (own only;
   another buyer's order → 403). Item DTOs embed a product summary
-  `{id, name, image, fileType}`.
+  `{id, name, image, fileType}` and the latest paid `transactionId`.
+- Admin order views (C28, read-only): `GET /api/orders/admin`
+  (`search` = order id or buyer email/name, `status` = payment
+  pending/paid/failed or order completed/cancelled, paginated, each order
+  with `buyer {id,name,email}`), `GET /api/orders/admin/:id` (any order
+  + buyer). There is deliberately no endpoint to mark an order paid.
 
 - Payments (Stripe, S14): `POST /api/payments/checkout-session` `{orderId}`
   (buyer, own pending order) creates a hosted Checkout Session priced from

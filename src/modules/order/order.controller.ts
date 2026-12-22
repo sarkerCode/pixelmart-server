@@ -6,6 +6,7 @@ import { assertOwner, getAuthUserId } from "../../middleware/auth";
 import { ApiError } from "../../utils/ApiError";
 import { Payment } from "../payment/payment.model";
 import { Product, type IProduct } from "../product/product.model";
+import { User } from "../user/user.model";
 import { Order, type IOrder } from "./order.model";
 
 function firstIssue(error: z.ZodError): string {
@@ -241,5 +242,102 @@ export const getMyOrder: RequestHandler = async (req, res) => {
     success: true,
     message: "Order fetched",
     data,
+  });
+};
+
+interface BuyerSummary {
+  id: string;
+  name: string;
+  email: string;
+}
+
+async function buyerSummaries(buyerIds: string[]): Promise<Map<string, BuyerSummary>> {
+  if (buyerIds.length === 0) return new Map();
+  const buyers = await User.find({ _id: { $in: buyerIds } }).select("name email").lean();
+  return new Map(
+    buyers.map((b) => [String(b._id), { id: String(b._id), name: b.name, email: b.email }]),
+  );
+}
+
+const adminListQuerySchema = z.object({
+  search: z.string().trim().min(1).max(100).optional(),
+  status: z
+    .enum(["pending", "paid", "failed", "completed", "cancelled"])
+    .optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+/**
+ * Admin order list (C28): search by order id or buyer email/name, filter by
+ * payment (pending/paid/failed) or order (completed/cancelled) status.
+ * Read-only by design — there is no endpoint to mark an order paid; only
+ * the Stripe webhook may do that.
+ */
+export const listAdminOrders: RequestHandler = async (req, res) => {
+  const parsed = adminListQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new ApiError(400, firstIssue(parsed.error));
+  }
+  const { search, status, page, pageSize } = parsed.data;
+
+  const filter: Record<string, unknown> = {};
+  if (status) {
+    if (status === "pending" || status === "paid" || status === "failed") {
+      filter.paymentStatus = status;
+    } else {
+      filter.orderStatus = status;
+    }
+  }
+  if (search) {
+    if (isValidObjectId(search)) {
+      filter._id = search;
+    } else {
+      const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      const users = await User.find({ $or: [{ email: rx }, { name: rx }] })
+        .select("_id")
+        .limit(200)
+        .lean();
+      filter.buyerId = { $in: users.map((u) => u._id) };
+    }
+  }
+
+  const total = await Order.countDocuments(filter);
+  const orders = await Order.find(filter)
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * pageSize)
+    .limit(pageSize)
+    .lean<IOrder[]>();
+
+  const responses = await toOrderResponses(orders);
+  const buyerById = await buyerSummaries([...new Set(orders.map((o) => String(o.buyerId)))]);
+
+  res.status(200).json({
+    success: true,
+    message: "Orders fetched",
+    data: {
+      orders: responses.map((order) => ({
+        ...order,
+        buyer: buyerById.get(order.buyerId) ?? null,
+      })),
+      pagination: {
+        total,
+        page,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      },
+    },
+  });
+};
+
+/** Admin order detail (C28): any order with its buyer summary. */
+export const getAdminOrder: RequestHandler = async (req, res) => {
+  const order = await findOrderOrThrow(paramId(req));
+  const [data] = await toOrderResponses([order]);
+  const buyerById = await buyerSummaries([String(order.buyerId)]);
+  res.status(200).json({
+    success: true,
+    message: "Order fetched",
+    data: { ...data, buyer: buyerById.get(String(order.buyerId)) ?? null },
   });
 };
