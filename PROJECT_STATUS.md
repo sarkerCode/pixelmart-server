@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (S15 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C16 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C16** (client) — `feat(client): implement product review interface` (verified reviews section on product details: paginated list, eligible-buyer create/edit/delete own with confirm dialog, seller/guest/non-buyer states; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
 - **S15** — `feat(server): add secure downloads and reviews api` (`src/modules/download` + `src/modules/review`: paid-order-gated private Blob streaming download, never exposing token/URL; paid-only one-per-buyer reviews with own CRUD, admin soft-remove+reason, rating recompute; model extended with removal fields; 36/36 live checks incl. real private Blob round-trip).
 - **C15** (client) — `feat(client): add stripe flow and payment result pages` (checkout → S13 order → S14 session redirect with same-order retry; success/cancelled pages poll server-verified order status, redirect params never trusted; typecheck/lint/build pass, route smoke 6/6). See client `PROJECT_STATUS.md`.
 - **S14** — `feat(server): integrate stripe checkout and webhook` (`src/modules/payment`: hosted Checkout Session from the server order snapshot, raw-body signature-verified webhook, transactional exactly-once paid transition + `totalSales` increments; 17/17 live checks incl. real test-mode session creation and signed-webhook replay). Owner provided `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` locally (names verified, values never printed).
@@ -39,7 +40,7 @@ Last updated: 2026-12-22 (S15 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C16** (client, per master execution order `… → S15 → C16 → C17 → …`) — `feat(client): implement product review interface`: verified reviews list on `/products/[id]`; eligible buyer create/edit/delete own (confirm dialog, toasts); seller-own-product blocked in UI + server. No new secrets.
+- **C17** (client, per master execution order `… → C16 → C17 → S16 → …`) — `feat(client): add become seller and public seller profile`: `/become-seller` (protected buyer) form + status card; public `/sellers/[id]`. No new secrets.
 
 ## Step checklist
 
@@ -66,7 +67,12 @@ Last updated: 2026-12-22 (S15 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S15
+## Files changed at C16 (client)
+
+- `components/reviews/product-reviews.tsx` — verified list + eligible-buyer create/edit/delete-own (confirm dialog) on `/products/[id]`; seller/guest/non-buyer/removed states; server errors inline + toasts.
+- `app/(public)/products/[id]/page.tsx` — "Verified reviews" card wired in; `lib/types.ts` review DTOs. No server code changed at C16. See client `PROJECT_STATUS.md`.
+
+History — files changed at S15:
 
 - `src/modules/download/download.controller.ts` + routes (mounted `/api/downloads`): buyer + paid order containing the product (else 403; unknown product 404), then **streams the private Blob server-side** via `@vercel/blob` `get(storageKey, {access: "private", token})` with `Content-Disposition: attachment` + length; token/URL never reach the client; missing blob → 404, upstream read failure → 502, missing token config → 500.
 - `src/modules/review/review.controller.ts` + routes (mounted `/api/reviews`): `POST /` paid-only create (own-product 403, duplicate 409 incl. unique-index catch), `GET /product/:id` public paginated list, `GET /me` own (removed flagged), `PATCH`/`DELETE /:id` own-only (removed reviews locked at 409), admin `GET /` (productId/rating/search filters) + `PATCH /:id/remove` `{reason}` soft-remove. Every mutation recomputes `avgRating`/`ratingCount` from live reviews.
@@ -216,6 +222,8 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+History — C16 tests (client): typecheck/lint/build exit 0; DOM interaction not driven headlessly (S15 endpoints live-verified 36/36 at S15).
+
 ## Tests + results (S15)
 
 - `npx tsc --noEmit` — exit 0 (after fixing `Review.create` document typing). `npm run build` — exit 0.
@@ -334,6 +342,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add secure downloads and reviews api`
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash in `git log`. The real `.env` was never staged (gitignored).
-- Next step: C16 (client review interface) only, then STOP.
+- Exact commit message for the last completed server step: `feat(server): add secure downloads and reviews api` (`c26b1e2`); C16 client commit is in the client repo (`feat(client): implement product review interface`).
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
+- Next step: C17 (become-seller + public seller profile) only, then STOP.
