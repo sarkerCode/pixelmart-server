@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C18 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C19 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C19** (client) — `feat(client): add buyer purchases and downloads` (purchases table + transaction detail dialog + per-item S15 downloads; authed object-URL helper in `lib/api.ts`); server companion `feat(server): include paid transaction id in order responses` (`da70628`: latest paid `transactionId` on the S13 DTO, null when unpaid; live-verified). See client `PROJECT_STATUS.md`.
 - **C18** (client) — `feat(client): add buyer dashboard overview` (`/dashboard/buyer` stat cards + recent purchases from S16; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
 - **S18** — `chore(server): add seed script and index verification` (`src/seed.ts`, `npm run seed`: production-guarded, idempotent demo catalog — 6 categories, 2 sellers, 8 approved products with best-effort placeholder Blobs, 6 reviews, rating recompute, 18 indexes ensured; run twice + guard + API verification all pass). Seed data intentionally remains in the dev DB.
 - **S16** — `feat(server): add aggregation dashboard statistics` (`src/modules/stats`: scoped buyer/seller/admin `$aggregate` endpoints — seller 10%/90% split, zero-filled 6-month series, weighted avg rating, best sellers; 21/21 live checks with exact figures + baseline-delta admin assertions).
@@ -44,7 +45,7 @@ Last updated: 2026-12-22 (C18 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **C19** (client, per master execution order `… → C18 → C19 → C20 → …`) — `feat(client): add buyer purchases and downloads`: `/dashboard/buyer/purchases` table + detail dialog (transaction info), Download → S15 for paid items. No new secrets.
+- **C20** (client, per master execution order `… → C19 → C20 → C21 → …`) — `feat(client): add buyer reviews and profile pages`: `/dashboard/buyer/reviews` + `/dashboard/buyer/profile` (ImgBB-proxy photo; email/role/status locked). No new secrets.
 
 ## Step checklist
 
@@ -71,7 +72,12 @@ Last updated: 2026-12-22 (C18 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C18 (client)
+## Files changed at C19 (client + server DTO)
+
+- Server: `order.controller.ts` — `toOrderResponses` adds latest paid `transactionId` (batched; null when unpaid), committed as `da70628`.
+- Client: `buyer-purchases.tsx` (table/detail dialog/downloads), `lib/api.ts` `downloadAuthenticatedFile`, `lib/types.ts` `Order.transactionId`. See client `PROJECT_STATUS.md`.
+
+History — files changed at C18 (client):
 
 - `components/dashboard/buyer-overview.tsx` + `app/dashboard/buyer/page.tsx` — stat cards + recent purchases from S16 `GET /api/stats/buyer` inside the C8 buyer guard.
 - `lib/types.ts` — `BuyerStats`. No server code changed at C18. See client `PROJECT_STATUS.md`.
@@ -249,6 +255,8 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+History — C19 tests: server+client typecheck/lint/build exit 0; live check 6/6 (paid transactionId on list+detail, pending null, purchases route serves, cleanup verified).
+
 History — C18 tests (client): typecheck/lint/build exit 0; S16 endpoint live-verified 21/21 at S16; DOM not driven headlessly (C8 guard browser-verified at C8).
 
 ## Tests + results (S18)
@@ -384,6 +392,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for the last completed server step: `chore(server): add seed script and index verification` (`7413efe`); C18 client commit is in the client repo (`feat(client): add buyer dashboard overview`).
+- Exact commit messages for this session's server step: `feat(server): include paid transaction id in order responses` (`da70628`); C19 client commit is in the client repo (`feat(client): add buyer purchases and downloads`).
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
-- Next step: C19 (buyer purchases + downloads) only, then STOP.
+- Next step: C20 (buyer reviews + profile) only, then STOP.
