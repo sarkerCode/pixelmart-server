@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (S18 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C18 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C18** (client) — `feat(client): add buyer dashboard overview` (`/dashboard/buyer` stat cards + recent purchases from S16; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
 - **S18** — `chore(server): add seed script and index verification` (`src/seed.ts`, `npm run seed`: production-guarded, idempotent demo catalog — 6 categories, 2 sellers, 8 approved products with best-effort placeholder Blobs, 6 reviews, rating recompute, 18 indexes ensured; run twice + guard + API verification all pass). Seed data intentionally remains in the dev DB.
 - **S16** — `feat(server): add aggregation dashboard statistics` (`src/modules/stats`: scoped buyer/seller/admin `$aggregate` endpoints — seller 10%/90% split, zero-filled 6-month series, weighted avg rating, best sellers; 21/21 live checks with exact figures + baseline-delta admin assertions).
 - **C17** (client) — `feat(client): add become seller and public seller profile` (guarded `/become-seller` with pending/approved/rejected states + re-apply; server-rendered `/sellers/[id]` resolving the C13 links; typecheck/lint/build pass, live smoke 8 pass + 2 explained artifacts). See client `PROJECT_STATUS.md`.
@@ -43,7 +44,7 @@ Last updated: 2026-12-22 (S18 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C18** (client, per master execution order `… → S18 → C18…C29 → S19 → S20 → C30`) — `feat(client): add buyer dashboard overview`: `/dashboard/buyer` from S16 buyer stats (purchases, spent, downloadable count, review count, recent purchases). No new secrets.
+- **C19** (client, per master execution order `… → C18 → C19 → C20 → …`) — `feat(client): add buyer purchases and downloads`: `/dashboard/buyer/purchases` table + detail dialog (transaction info), Download → S15 for paid items. No new secrets.
 
 ## Step checklist
 
@@ -70,7 +71,12 @@ Last updated: 2026-12-22 (S18 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S18
+## Files changed at C18 (client)
+
+- `components/dashboard/buyer-overview.tsx` + `app/dashboard/buyer/page.tsx` — stat cards + recent purchases from S16 `GET /api/stats/buyer` inside the C8 buyer guard.
+- `lib/types.ts` — `BuyerStats`. No server code changed at C18. See client `PROJECT_STATUS.md`.
+
+History — files changed at S18:
 
 - `src/seed.ts` + `npm run seed` script — production-guarded (`NODE_ENV=production` refuses unless `--force`, verified exit 1 before any writes), idempotent by natural keys (category name, user email, product name+seller, buyer+product review): 6 categories, 2 sellers + 3 buyers (display-only, no passwords), 8 approved products across categories/sellers with best-effort tiny placeholder Blob uploads, 6 reviews with `avgRating`/`ratingCount` recomputed; runs `createIndexes()` on Category/Product/Order/Payment/Review/SellerApplication (18 indexes ensured; `user` skipped — Better Auth owns it).
 - `README.md` seed note, `AGENTS.md` sequencing (S18 done, C18 next). No new dependencies (reuses `@vercel/blob`), no new env vars.
@@ -243,6 +249,8 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+History — C18 tests (client): typecheck/lint/build exit 0; S16 endpoint live-verified 21/21 at S16; DOM not driven headlessly (C8 guard browser-verified at C8).
+
 ## Tests + results (S18)
 
 - `npx tsc --noEmit` — exit 0 (after fixing seed typing: proper `IUser`/`IProduct` types, `listIndexes()` count). `npm run build` — exit 0.
@@ -376,6 +384,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `chore(server): add seed script and index verification`
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash in `git log`. The real `.env` was never staged (gitignored).
-- Next step: C18 (client buyer overview) only, then STOP.
+- Exact commit message for the last completed server step: `chore(server): add seed script and index verification` (`7413efe`); C18 client commit is in the client repo (`feat(client): add buyer dashboard overview`).
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
+- Next step: C19 (buyer purchases + downloads) only, then STOP.
