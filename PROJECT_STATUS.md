@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (S14 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C15 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C15** (client) — `feat(client): add stripe flow and payment result pages` (checkout → S13 order → S14 session redirect with same-order retry; success/cancelled pages poll server-verified order status, redirect params never trusted; typecheck/lint/build pass, route smoke 6/6). See client `PROJECT_STATUS.md`.
 - **S14** — `feat(server): integrate stripe checkout and webhook` (`src/modules/payment`: hosted Checkout Session from the server order snapshot, raw-body signature-verified webhook, transactional exactly-once paid transition + `totalSales` increments; 17/17 live checks incl. real test-mode session creation and signed-webhook replay). Owner provided `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` locally (names verified, values never printed).
 - **C14** (client) — `feat(client): add cart and checkout pages` (`lib/cart.tsx` localStorage store, `/cart`, protected `/checkout` posting to S13 with server-confirmed totals + inline revalidation errors; typecheck/lint/build pass, cart store 8/8 + route smoke 8/8). See client `PROJECT_STATUS.md`.
 - **S13** — `feat(server): add orders api with server price validation` (`src/modules/order`: buyer create with DB-recomputed prices/discounts, forged-price stripping, unapproved/own-product rejection, item snapshots; own-only paginated list/detail; 22/22 live checks pass).
@@ -37,7 +38,7 @@ Last updated: 2026-12-22 (S14 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C15** (client, per master execution order `… → S14 → C15 → S15 → …`) — `feat(client): add stripe flow and payment result pages`: checkout → S14 session redirect; `/checkout/success` + `/checkout/cancelled` show **server-verified** order status (poll `GET /api/orders/:id`, pending-webhook graceful state; the Stripe redirect/`session_id` is never treated as proof of paid), links to purchases. No new secrets.
+- **S15** — `feat(server): add secure downloads and reviews api` (per master execution order `… → C15 → S15 → C16 → …`): `GET /api/downloads/:productId` — buyer + paid order containing the product → private Blob read server-side (never expose token/public URL), else 403. Reviews: paid-only create, 1 per buyer/product, own update/delete, seller-cannot-review-own, admin remove+reason, recompute `avgRating`/`ratingCount`. No new secrets.
 
 ## Step checklist
 
@@ -64,7 +65,13 @@ Last updated: 2026-12-22 (S14 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S14
+## Files changed at C15 (client)
+
+- `components/cart/checkout-page.tsx` — order → clear cart → S14 session redirect; same-order retry-payment card if session creation fails after order creation.
+- `components/cart/payment-result.tsx` + `app/(public)/checkout/{success,cancelled}/page.tsx` — server-verified result states via 3s polling of `GET /api/orders/:id` while pending; paid/confirming/cancelled/retry states; `session_id` deliberately ignored as proof.
+- `lib/types.ts` — `CheckoutSession`. No server code changed at C15. See client `PROJECT_STATUS.md`.
+
+History — files changed at S14:
 
 - `src/modules/payment/payment.controller.ts` — `createCheckoutSession` (buyer, own order via `assertOwner`; paid order → 409; line items from the S13 snapshot prices with DB product names; `client_reference_id` + `metadata.orderId/buyerId`; success `/checkout/success?orderId=…&session_id={CHECKOUT_SESSION_ID}`, cancel `/checkout/cancelled?orderId=…` on the client origin from `CLIENT_URL`/`BETTER_AUTH_URL`; stores pending Payment keyed by session id; returns `{orderId, sessionId, url}`) and `handleStripeWebhook` (raw-body signature verify via `constructEvent` — 400 on bad/missing signature; handles `checkout.session.completed` + `async_payment_succeeded`, ignores other types with 200; **transaction**: status-guarded paid transition, Payment upsert paid+`validatedAt`, order paid/completed+`paidAt`, per-item `totalSales` `$inc` — replays ack `alreadyProcessed:true` without double-counting; unknown order ids ack 200 ignored). Missing keys → 500 `Payments are not configured` (never logged).
 - `src/modules/payment/payment.routes.ts` — mounted at `/api/payments` in `src/app.ts`: `POST /checkout-session` (verifyToken+verifyBuyer), `POST /webhook` (relies on the S4 raw-body parser mounted at this exact path before the JSON parser).
@@ -201,6 +208,8 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+History — C15 tests (client): typecheck/lint/build exit 0 (success/cancelled dynamic routes); route smoke 6/6 PASS on built servers (SSR skeleton on success page, missing-reference state on cancelled without orderId). Full Stripe browser redirect not driven headlessly (legs verified at S14 + here).
+
 ## Tests + results (S14)
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
@@ -312,6 +321,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): integrate stripe checkout and webhook`
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash in `git log`. The real `.env` was never staged (gitignored).
-- Next step: C15 (client Stripe flow + result pages) only, then STOP.
+- Exact commit message for the last completed server step: `feat(server): integrate stripe checkout and webhook` (`3a1ffd1`); C15 client commit is in the client repo (`feat(client): add stripe flow and payment result pages`).
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
+- Next step: S15 (server downloads + reviews) only, then STOP.
