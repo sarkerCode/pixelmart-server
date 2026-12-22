@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (S13 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C14 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C14** (client) — `feat(client): add cart and checkout pages` (`lib/cart.tsx` localStorage store, `/cart`, protected `/checkout` posting to S13 with server-confirmed totals + inline revalidation errors; typecheck/lint/build pass, cart store 8/8 + route smoke 8/8). See client `PROJECT_STATUS.md`.
 - **S13** — `feat(server): add orders api with server price validation` (`src/modules/order`: buyer create with DB-recomputed prices/discounts, forged-price stripping, unapproved/own-product rejection, item snapshots; own-only paginated list/detail; 22/22 live checks pass).
 - **C13** (client) — `feat(client): build product details page` (`cfc08d6` in `pixelmart-client`: server-fetched approved-only detail, gallery, seller link, rating summary, guest-aware buy actions, real 404; browser-verified). See client `PROJECT_STATUS.md`.
 - **C12** (client) — `feat(client): implement explore search filter sort pagination` (`c25b197` in `pixelmart-client`: URL-synced debounced search, category/price/rating/fileType filters, sort, pagination, clear/empty/error states; browser-verified incl. reload; build milestone passed).
@@ -35,7 +36,7 @@ Last updated: 2026-12-22 (S13 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 ## Next checkpoint
 
-- **C14** (client, per master execution order `… → S13 → C14 → S14 → C15 → …`) — `feat(client): add cart and checkout pages`: cart (context+localStorage, dedupe, guest allowed) + cart page + protected `/checkout` sending `{items:[{productId, quantity}]}` to S13, summary subtotal−discount=final, server price revalidation errors surfaced. No new secrets (Stripe keys gate is S14).
+- **S14** — `feat(server): integrate stripe checkout and webhook` (per master execution order `… → C14 → S14 → C15 → …`): Checkout Session from validated order, `POST /api/payments/webhook` raw-body signature verify, idempotent on paid (payment record + order paid + `totalSales` increment). ⚠️ **GATED: owner must set server `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` locally first** (master plan §7) — stop and ask; never paste secrets in chat. Test card `4242 4242 4242 4242`.
 
 ## Step checklist
 
@@ -62,7 +63,13 @@ Last updated: 2026-12-22 (S13 session). Canonical plan: `C:\Users\RuKu\.opencode
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at S13
+## Files changed at C14 (client)
+
+- `lib/cart.tsx` — guest-allowed localStorage cart store (context + external store, dedupe, 99-cap, hydration-safe), totals in integer cents.
+- `components/cart/cart-page.tsx` (`/cart`) + `components/cart/checkout-page.tsx` (`/checkout`, protected via `AuthProfileProvider`: guest → `/login?returnTo=/checkout`, buyer-only; posts S13 order, server errors inline, cart preserved on failure, cleared on success).
+- `components/product/buy-actions.tsx` rewired (guest Add to Cart; Buy Now → `/checkout`), `card-add-to-cart.tsx` + card footer button, header cart badge (`public-header.tsx`), `lib/types.ts` `CartItem`/`Order` DTOs, `providers.tsx` cart wiring. No server code changed at C14. See client `PROJECT_STATUS.md`.
+
+History — files changed at S13:
 
 - `src/modules/order/order.controller.ts` — buyer order create/list/detail with safe DTOs (items embed a `{id,name,image,fileType}` product summary; no `storageKey` anywhere). Create: zod `{items:[{productId, quantity?}]}` (1–50 items, quantity int 1–99) — **unknown fields such as client-sent prices are stripped**; duplicate productIds merge by summed quantity; prices recomputed in integer cents from the DB (effective price = valid `discountPrice` else `price`; `subtotal` at list price, `discount` = summed savings, `total` = effective amount); **missing product → 400, non-approved → 400, own product → 403**; items snapshotted with `sellerId` + effective unit price; statuses default `pending`/`pending`. List: own-only, newest first, paginated `{orders, pagination}`. Detail: invalid/unknown id → 404, another buyer's order → 403 (`assertOwner`).
 - `src/modules/order/order.routes.ts` — mounted at `/api/orders` in `src/app.ts`; all routes `verifyToken`+`verifyBuyer`. Admin order views arrive at C28.
@@ -186,6 +193,8 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+History — C14 tests (client): typecheck/lint/build exit 0; cart store harness 8/8 PASS (real store vs localStorage stub: dedupe/99-cap/remove/clear/totals); route smoke 8/8 PASS on built servers (/, /cart, /checkout, /explore 200, SSR skeletons hydration-safe, header cart link). DOM click-through not driven headlessly (S13 endpoint itself live-verified 22/22 at S13). No server tests needed (no server change).
+
 ## Tests + results (S13)
 
 - `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
@@ -290,6 +299,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step: `feat(server): add orders api with server price validation`
-- `Git committed: NO` — per `AGENTS.md` handoff rule (this session had no commit override). The real `.env` was never staged (gitignored).
-- Next step: C14 (client cart + checkout) only, then STOP.
+- Exact commit message for the last completed step (S13): `feat(server): add orders api with server price validation` (`e96b992`); C14 client commit is in the client repo (`feat(client): add cart and checkout pages`).
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
+- Next step: S14 (Stripe) — **gated on owner setting `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` in server `.env`**; ask owner, then STOP.
