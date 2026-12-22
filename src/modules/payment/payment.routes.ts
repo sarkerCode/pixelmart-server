@@ -1,9 +1,10 @@
 import { Router } from "express";
 
-import { verifyBuyer, verifyToken } from "../../middleware/auth";
+import { verifyAdmin, verifyBuyer, verifyToken } from "../../middleware/auth";
 import {
   createCheckoutSession,
   handleStripeWebhook,
+  listAdminPayments,
 } from "./payment.controller";
 
 export const paymentRouter = Router();
@@ -17,3 +18,6 @@ paymentRouter.post(
   createCheckoutSession,
 );
 paymentRouter.post("/webhook", handleStripeWebhook);
+
+// Admin read-only payments monitor (C29) — safe fields only.
+paymentRouter.get("/admin", verifyToken, verifyAdmin, listAdminPayments);

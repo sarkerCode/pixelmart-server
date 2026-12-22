@@ -7,7 +7,7 @@ import { env } from "../../config";
 import { assertOwner, getAuthUserId } from "../../middleware/auth";
 import { ApiError } from "../../utils/ApiError";
 import { Order, type IOrder } from "../order/order.model";
-import { Payment } from "./payment.model";
+import { Payment, type IPayment } from "./payment.model";
 import { Product } from "../product/product.model";
 
 function firstIssue(error: z.ZodError): string {
@@ -118,6 +118,82 @@ export const createCheckoutSession: RequestHandler = async (req, res) => {
       orderId: String(order._id),
       sessionId: session.id,
       url: session.url,
+    },
+  });
+};
+
+const adminPaymentsQuerySchema = z.object({
+  search: z.string().trim().min(1).max(100).optional(),
+  status: z.enum(["pending", "paid", "failed"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+/**
+ * Admin payments list (C29): search by transaction id, filter by status.
+ * Safe fields only (id/transaction/amount/status/timestamps + a minimal
+ * order summary) — never keys, signatures, or session internals.
+ */
+export const listAdminPayments: RequestHandler = async (req, res) => {
+  const parsed = adminPaymentsQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new ApiError(400, firstIssue(parsed.error));
+  }
+  const { search, status, page, pageSize } = parsed.data;
+
+  const filter: Record<string, unknown> = {};
+  if (status) filter.status = status;
+  if (search) {
+    filter.transactionId = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  }
+
+  const total = await Payment.countDocuments(filter);
+  const payments = await Payment.find(filter)
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * pageSize)
+    .limit(pageSize)
+    .lean<IPayment[]>();
+
+  const orderIds = payments.map((p) => p.orderId);
+  const orders = orderIds.length
+    ? await Order.find({ _id: { $in: orderIds } })
+        .select("buyerId total paymentStatus orderStatus")
+        .lean()
+    : [];
+  const orderById = new Map(
+    orders.map((o) => [
+      String(o._id),
+      {
+        id: String(o._id),
+        buyerId: String(o.buyerId),
+        total: o.total,
+        paymentStatus: o.paymentStatus,
+        orderStatus: o.orderStatus,
+      },
+    ]),
+  );
+
+  res.status(200).json({
+    success: true,
+    message: "Payments fetched",
+    data: {
+      payments: payments.map((payment) => ({
+        id: String(payment._id),
+        orderId: String(payment.orderId),
+        transactionId: payment.transactionId,
+        gateway: payment.gateway,
+        amount: payment.amount,
+        status: payment.status,
+        validatedAt: payment.validatedAt ?? null,
+        createdAt: payment.createdAt,
+        order: orderById.get(String(payment.orderId)) ?? null,
+      })),
+      pagination: {
+        total,
+        page,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      },
     },
   });
 };

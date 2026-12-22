@@ -165,6 +165,10 @@ Until at least one of them is set, protected routes fail closed with the
   `200 {alreadyProcessed:true}`. Redirects are never proof of payment.
   Server env: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (each enforced
   at use; missing → 500 `Payments are not configured`).
+- Admin payments monitor (C29, read-only): `GET /api/payments/admin`
+  (admin) — `transactionId` search, status filter, pagination; safe
+  fields only (id, transaction, gateway, amount, status, validatedAt,
+  createdAt + minimal order summary).
 
 - Downloads (buyer, S15): `GET /api/downloads/:productId` — requires a
   **paid** order containing the product (else 403; unknown product 404),

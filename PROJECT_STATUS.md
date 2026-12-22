@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C28 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C29 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C29** (client) — `feat(client): add admin payments and review moderation`; server companion `GET /api/payments/admin` (safe ledger DTO; live check 16/16). See client `PROJECT_STATUS.md`.
 - **C28** (client) — `feat(client): add admin products and orders management`; server companion admin order list/detail (`GET /api/orders/admin(/:id)`, buyer summaries, read-only by design — live check 16/16). See client `PROJECT_STATUS.md`.
 - **C27** (client) — `feat(client): add admin users and seller applications` (users manage dialog + applications review queue on S7/S9 endpoints; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
 - **C26** (client) — `feat(client): add admin dashboard overview` (`/dashboard/admin` from S16 with charts + category distribution; admin navy sidebar; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
@@ -54,7 +55,7 @@ Last updated: 2026-12-22 (C28 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **C29** (client, per master execution order `… → C28 → C29 → S19 → …`) — `feat(client): add admin payments and review moderation`: payments (search transactionId, filter status, safe fields, no secrets) + reviews moderation (remove+reason). Payments may need an admin payments endpoint at that step. No new secrets.
+- **S19** — `feat(server): harden validation security and production cors` (per master execution order `… → C29 → S19 → S20 → C30`): zod validation on all inputs, ownership/RBAC audit of every route, rate-limit AI+upload, prod CORS audit, no sensitive payment fields in responses. No new secrets.
 
 ## Step checklist
 
@@ -81,7 +82,12 @@ Last updated: 2026-12-22 (C28 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C28 (client + server companion)
+## Files changed at C29 (client + server companion)
+
+- Server: `payment.controller.ts` `listAdminPayments` (safe DTO + minimal order summary) mounted at `GET /api/payments/admin` behind `verifyAdmin`; `README.md` updated.
+- Client: `admin-payments.tsx` + `admin-reviews.tsx` pages, `AdminPayment(sPage)` types. See client `PROJECT_STATUS.md`.
+
+History — files changed at C28 (client + server companion):
 
 - Server: `order.controller.ts` `listAdminOrders`/`getAdminOrder` (search id/email/name, payment-vs-order status filter, buyer summaries, paid transaction ids), mounted at `GET /api/orders/admin(/:id)` before the buyer `/:id` route in `order.routes.ts`; `README.md` updated.
 - Client: `admin-products.tsx` (moderation actions), `admin-orders.tsx` (read-only monitor), both admin pages, `AdminProductsPage`/`AdminOrder(s)` types. See client `PROJECT_STATUS.md`.
@@ -304,6 +310,8 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+History — C29 tests: server+client typecheck/lint/build exit 0; live check 16/16 (payments safe-field DTO exact keys, search/filter/400/403/401, review search + remove-with-reason + rating recompute, routes, cleanup verified).
+
 History — C28 tests: server+client typecheck/lint/build exit 0; live check 16/16 (admin list/detail/search by id+email/status filter/combined/400s/403/401, routes, cleanup verified).
 
 History — C27 tests (client): typecheck/lint/build exit 0; both admin routes smoke 200; backing endpoints live-verified at S7/S9.
@@ -459,6 +467,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step's server companion: `feat(server): add admin order management endpoints` (with C28 `feat(client): add admin products and orders management` in the client repo).
+- Exact commit message for this step's server companion: `feat(server): add admin payments list endpoint` (with C29 `feat(client): add admin payments and review moderation` in the client repo).
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
-- Next step: C29 (admin payments + review moderation) only, then STOP.
+- Next step: S19 (server hardening) only, then STOP.
