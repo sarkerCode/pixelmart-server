@@ -187,6 +187,10 @@ Until at least one of them is set, protected routes fail closed with the
   `totalOrders`, webhook-verified revenue (paid Payments), zero-filled
   monthly revenue + registrations series, `categoryDistribution`
   (zero-product categories included).
+  `GET /api/stats/seller/sales` (C24 companion) — the seller's paid order
+  lines, newest first and paginated, each with order id/date, product
+  summary, quantity, gross, 10% commission and 90% net, plus scoped
+  totals and pagination.
 
 Everything else (seed, hardening, …) lands in the S18+ steps of
 `DEVELOPMENT_ROADMAP.md`.

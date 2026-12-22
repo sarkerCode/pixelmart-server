@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C23 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (C24 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **C24** (client) — `feat(client): add seller sales and earnings pages`; server companion `GET /api/stats/seller/sales` (seller-scoped paid order lines with gross/10%/90% per row + totals, paginated; live check 12/12 incl. the endpoint). See client `PROJECT_STATUS.md`.
 - **C23** (client) — `feat(client): implement seller product management` (status-filtered table, rejection banner, archive confirm, edit form with edit→pending notice + optional Blob replacement; live sequence 10/10). See client `PROJECT_STATUS.md`.
 - **C22** (client) — `feat(client): implement seller add product form` (full form: S8 categories, ImgBB-proxy previews, direct private-Blob file upload via S10 passthrough with progress + no-reupload retry, → pending; the form's exact network sequence live-verified 7/7). See client `PROJECT_STATUS.md`.
 - **C21** (client) — `feat(client): add seller overview with charts` (`/dashboard/seller` from S16 with Recharts monthly series; build milestone passed). See client `PROJECT_STATUS.md`.
@@ -49,7 +50,7 @@ Last updated: 2026-12-22 (C23 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **C24** (client, per master execution order `… → C23 → C24 → C25 → …`) — `feat(client): add seller sales and earnings pages`: `/dashboard/seller/sales` + `/dashboard/seller/earnings` (gross/10%/90%). May need a seller-sales endpoint beyond S16 stats — check at that step. No new secrets.
+- **C25** (client, per master execution order `… → C24 → C25 → C26 → …`) — `feat(client): add seller reviews and profile pages`: `/dashboard/seller/reviews` (filter product+rating, read-only) + `/dashboard/seller/profile`. May need a seller-scoped reviews endpoint beyond S15 lists — check at that step. No new secrets.
 
 ## Step checklist
 
@@ -76,7 +77,12 @@ Last updated: 2026-12-22 (C23 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C23 (client)
+## Files changed at C24 (client + server companion)
+
+- Server: `stats.controller.ts` `getSellerSales` (own paid lines via aggregate, product `$lookup`, integer-cent gross/commission/net, scoped totals + pagination) mounted at `GET /api/stats/seller/sales` in `stats.routes.ts`; `README.md` updated.
+- Client: `seller-sales.tsx` + `seller-earnings.tsx` pages, `SellerSale` types. See client `PROJECT_STATUS.md`.
+
+History — files changed at C23 (client):
 
 - `seller-products.tsx` (table/filter/banner/archive) + `seller-product-edit.tsx` (prefilled edit form, image management, optional Blob replacement, edit→pending notice); `SellerProduct` types. No server code changed at C23. See client `PROJECT_STATUS.md`.
 
@@ -276,6 +282,8 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+History — C24 tests: server+client typecheck/build exit 0; live check 12/12 (own paid lines only, exact totals/line math, pagination, 400/401, routes, cleanup).
+
 History — C23 tests (client): typecheck/lint/build exit 0; live sequence 10/10 (create→approve→list/detail→edit-to-pending→archive→archived-edit-400, routes 200, cleanup verified).
 
 History — C22 tests (client): typecheck/lint/build exit 0; live sequence check 7/7 (SDK passthrough blob upload + ImgBB preview + pending create, cleanup verified).
@@ -421,6 +429,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for the last completed server step: `feat(server): include paid transaction id in order responses` (`da70628`); C23 client commit is in the client repo (`feat(client): implement seller product management`).
+- Exact commit message for this step's server companion: `feat(server): add seller sales lines endpoint` (with C24 `feat(client): add seller sales and earnings pages` in the client repo).
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
-- Next step: C24 (seller sales + earnings) only, then STOP.
+- Next step: C25 (seller reviews + profile) only, then STOP.

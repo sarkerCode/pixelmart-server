@@ -1,7 +1,9 @@
 import type { RequestHandler } from "express";
 import { Types } from "mongoose";
+import { z } from "zod";
 
 import { getAuthUserId } from "../../middleware/auth";
+import { ApiError } from "../../utils/ApiError";
 import { Category } from "../category/category.model";
 import { toOrderResponses } from "../order/order.controller";
 import { Order } from "../order/order.model";
@@ -12,6 +14,13 @@ import { User } from "../user/user.model";
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function firstIssue(error: z.ZodError): string {
+  const issue = error.issues[0];
+  if (!issue) return "Invalid query parameters";
+  const field = issue.path.join(".");
+  return field ? `Invalid ${field}: ${issue.message}` : issue.message;
 }
 
 interface MonthBucket {
@@ -219,6 +228,107 @@ export const getSellerStats: RequestHandler = async (req, res) => {
     },
   });
 }
+
+const sellerSalesQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+/**
+ * Seller sales history (C24 companion to S16): one row per paid order
+ * line belonging to the seller (newest first, paginated), with the
+ * order id/date, product summary, quantity, gross, 10% commission and
+ * 90% net. Ownership-scoped by the caller's auth id.
+ */
+export const getSellerSales: RequestHandler = async (req, res) => {
+  const parsed = sellerSalesQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new ApiError(400, firstIssue(parsed.error));
+  }
+  const { page, pageSize } = parsed.data;
+  const sellerId = new Types.ObjectId(getAuthUserId(req));
+
+  const basePipeline = [
+    { $match: { paymentStatus: "paid" } },
+    { $unwind: "$items" },
+    { $match: { "items.sellerId": sellerId } },
+  ] as const;
+
+  const [totalsRow] = await Order.aggregate([
+    ...basePipeline,
+    {
+      $group: {
+        _id: null,
+        lines: { $sum: 1 },
+        units: { $sum: "$items.quantity" },
+        gross: { $sum: { $multiply: ["$items.price", "$items.quantity"] } },
+      },
+    },
+  ]);
+
+  const rows = await Order.aggregate([
+    ...basePipeline,
+    { $sort: { createdAt: -1, _id: 1 } },
+    { $skip: (page - 1) * pageSize },
+    { $limit: pageSize },
+    {
+      $lookup: {
+        from: "products",
+        localField: "items.productId",
+        foreignField: "_id",
+        as: "product",
+      },
+    },
+    { $unwind: { path: "$product", preserveNullAndEmptyArrays: true } },
+  ]);
+
+  interface SalesRow {
+    _id: Types.ObjectId;
+    createdAt: Date;
+    paidAt?: Date;
+    items: { productId: Types.ObjectId; price: number; quantity: number };
+    product?: { name: string; images?: string[] };
+  }
+
+  const grossCents = Math.round((totalsRow?.gross ?? 0) * 100);
+
+  res.status(200).json({
+    success: true,
+    message: "Seller sales fetched",
+    data: {
+      sales: (rows as SalesRow[]).map((row) => {
+        const gross = Math.round(row.items.price * 100 * row.items.quantity) / 100;
+        const commission = Math.round(gross * 10) / 100; // 10% in cents
+        return {
+          orderId: String(row._id),
+          date: row.paidAt ?? row.createdAt,
+          productId: String(row.items.productId),
+          product: row.product
+            ? { name: row.product.name, image: row.product.images?.[0] ?? null }
+            : null,
+          quantity: row.items.quantity,
+          price: row.items.price,
+          gross,
+          commission,
+          net: round2(gross - commission),
+        };
+      }),
+      totals: {
+        lines: totalsRow?.lines ?? 0,
+        units: totalsRow?.units ?? 0,
+        gross: grossCents / 100,
+        commission: round2((grossCents / 100) * 0.1),
+        net: round2((grossCents / 100) * 0.9),
+      },
+      pagination: {
+        total: totalsRow?.lines ?? 0,
+        page,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil((totalsRow?.lines ?? 0) / pageSize)),
+      },
+    },
+  });
+};
 
 /**
  * Admin dashboard stats (S16): users by role, product totals/pending,
