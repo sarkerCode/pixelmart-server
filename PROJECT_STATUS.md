@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C17 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (S16 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S16** — `feat(server): add aggregation dashboard statistics` (`src/modules/stats`: scoped buyer/seller/admin `$aggregate` endpoints — seller 10%/90% split, zero-filled 6-month series, weighted avg rating, best sellers; 21/21 live checks with exact figures + baseline-delta admin assertions).
 - **C17** (client) — `feat(client): add become seller and public seller profile` (guarded `/become-seller` with pending/approved/rejected states + re-apply; server-rendered `/sellers/[id]` resolving the C13 links; typecheck/lint/build pass, live smoke 8 pass + 2 explained artifacts). See client `PROJECT_STATUS.md`.
 - **C16** (client) — `feat(client): implement product review interface` (verified reviews section on product details: paginated list, eligible-buyer create/edit/delete own with confirm dialog, seller/guest/non-buyer states; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
 - **S15** — `feat(server): add secure downloads and reviews api` (`src/modules/download` + `src/modules/review`: paid-order-gated private Blob streaming download, never exposing token/URL; paid-only one-per-buyer reviews with own CRUD, admin soft-remove+reason, rating recompute; model extended with removal fields; 36/36 live checks incl. real private Blob round-trip).
@@ -41,7 +42,7 @@ Last updated: 2026-12-22 (C17 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **S16** — `feat(server): add aggregation dashboard statistics` (per master execution order `… → C17 → S16 → S18 → …`): buyer/seller/admin `$aggregate` stats, ownership-scoped. No new secrets.
+- **S18** — `chore(server): add seed script and index verification` (per master execution order `… → S16 → S18 → C18…`): dev-guarded `npm run seed` (refuses `NODE_ENV=production` unless `--force`): categories, 2 sellers, ~8 approved products, reviews; verify `createIndexes`. No new secrets.
 
 ## Step checklist
 
@@ -60,7 +61,7 @@ Last updated: 2026-12-22 (C17 session sync). Canonical plan: `C:\Users\RuKu\.ope
 - [x] S13 — orders with server price validation
 - [x] S14 — Stripe checkout + webhook (owner Stripe keys provided locally)
 - [x] S15 — secure downloads + reviews
-- [ ] S16 — aggregation dashboard statistics
+- [x] S16 — aggregation dashboard statistics
 - [x] S17 — Gemini AI recommendations (owner `GEMINI_API_KEY` provided locally; before C11)
 - [ ] S18 — dev-guarded seed + index verification
 - [ ] S19 — hardening (zod, RBAC/ownership audit, rate limits, prod CORS)
@@ -68,7 +69,13 @@ Last updated: 2026-12-22 (C17 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C17 (client)
+## Files changed at S16
+
+- `src/modules/stats/stats.controller.ts` + routes (mounted `/api/stats`, role-guarded): buyer (paid purchases/spent, distinct downloadable products, live review count, 5 recent paid orders via the now-exported S13 `toOrderResponses`), seller (products by status, units/gross from paid items, integer-cent 10% commission / 90% net, rating-count-weighted avgRating, zero-filled last-6-months sales+gross series bucketed by `paidAt`, top-5 best sellers with product lookup), admin (users by role, product totals/by-status, orders, webhook-verified revenue from paid Payments, zero-filled monthly revenue + registrations, category distribution incl. zero-product categories via `$lookup`).
+- `src/modules/order/order.controller.ts` — `toOrderResponses` exported for stats reuse (no behavior change).
+- `README.md` stats contract, `AGENTS.md` sequencing (S16 done, S18 next). No new dependencies, no new env vars.
+
+History — files changed at C17 (client):
 
 - `components/seller/become-seller.tsx` (`/become-seller`, AuthProfile-guarded): pending/approved/rejected status cards, re-apply prefill, S9 submit with inline errors.
 - `app/(public)/sellers/[id]/page.tsx` — server-rendered public seller profile + approved grid (S7 + S12 sellerId filter).
@@ -229,6 +236,11 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+## Tests + results (S16)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Live harness (temp script outside repo, deleted after; sign-ups staged buyer×2/seller×2/admin + cross-month seeded orders/payments/reviews/products, built API): **21/21 PASS** — role guards (401/403×3); buyer exact (2 purchases, $215 spent, 3 downloadable, 1 live review — removed excluded, newest paid first); seller exact (status counts 5/2/1/1/1, 7 units, $270 gross, $27 commission, $243 net, weighted avgRating 4.0, monthly now 5u/$150 + −2mo 2u/$120 with 6 zero-filled labeled buckets, best sellers P1 4u/$240 > P2 3u/$30); seller2 isolation ($5 gross); admin baseline-deltas exact (verified revenue +$275 pending excluded, monthly revenue/registrations, category distribution incl. zero-count category). First run failed 3 checks on harness mistakes (distinct-product miscount, post-signup baseline timing, `category` vs `categories` collection) plus one real nit — legacy null-role users leaked a `"null"` key into `usersByRole`, fixed in the controller; reran clean. Cleanup verified.
+
 History — C17 tests (client): typecheck/lint/build exit 0; live smoke on built servers — seller page renders seeded approved product (pending absent), become-seller guard skeleton; 2 raw-HTML/status artifacts explained in client status (SSR text separators; streamed notFound() serves 200 + not-found UI, same as C13 product page).
 
 History — C16 tests (client): typecheck/lint/build exit 0; DOM interaction not driven headlessly (S15 endpoints live-verified 36/36 at S15).
@@ -351,6 +363,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for the last completed server step: `feat(server): add secure downloads and reviews api` (`c26b1e2`); C17 client commit is in the client repo (`feat(client): add become seller and public seller profile`).
-- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
-- Next step: S16 (server aggregation statistics) only, then STOP.
+- Exact commit message for this step: `feat(server): add aggregation dashboard statistics`
+- `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff; hash in `git log`. The real `.env` was never staged (gitignored).
+- Next step: S18 (seed + index verification) only, then STOP.

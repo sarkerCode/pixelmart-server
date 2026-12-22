@@ -52,7 +52,7 @@ interface OrderItemSummary {
   fileType: string;
 }
 
-async function toOrderResponses(orders: IOrder[]) {
+export async function toOrderResponses(orders: IOrder[]) {
   const productIds = [
     ...new Set(orders.flatMap((o) => o.items.map((i) => String(i.productId)))),
   ];

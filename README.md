@@ -169,5 +169,17 @@ Until at least one of them is set, protected routes fail closed with the
   `{reason}` — a soft-remove (`removedAt/removedBy/removalReason`) that
   excludes the review from public lists and ratings (`409` if repeated).
 
-Everything else (aggregation stats, …) lands in the S16+ steps of
+- Dashboard stats (S16, all `$aggregate`, ownership-scoped):
+  `GET /api/stats/buyer` — paid purchases count, total spent, distinct
+  downloadable products, live review count, 5 recent paid orders (S13
+  DTOs). `GET /api/stats/seller` — `productsByStatus`, units sold and
+  gross from paid order items, `commission` (10%) / `netEarnings` (90%),
+  rating-count-weighted `avgRating`, zero-filled last-6-months
+  `monthlySales [{month,label,units,gross}]`, top-5 `bestSellers`.
+  `GET /api/stats/admin` — `usersByRole`, product totals/by-status,
+  `totalOrders`, webhook-verified revenue (paid Payments), zero-filled
+  monthly revenue + registrations series, `categoryDistribution`
+  (zero-product categories included).
+
+Everything else (seed, hardening, …) lands in the S18+ steps of
 `DEVELOPMENT_ROADMAP.md`.
