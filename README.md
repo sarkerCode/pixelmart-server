@@ -140,5 +140,19 @@ Until at least one of them is set, protected routes fail closed with the
   another buyer's order → 403). Item DTOs embed a product summary
   `{id, name, image, fileType}`.
 
-Everything else (payments, …) lands in the S14+ steps of
+- Payments (Stripe, S14): `POST /api/payments/checkout-session` `{orderId}`
+  (buyer, own pending order) creates a hosted Checkout Session priced from
+  the server order snapshot (`metadata.orderId`, success/cancel URLs carry
+  `orderId` back to the client checkout pages), stores a pending Payment
+  keyed by session id, returns `{orderId, sessionId, url}` for redirect.
+  `POST /api/payments/webhook` (raw body, signature-verified) on
+  `checkout.session.completed` / `async_payment_succeeded`: in one
+  transaction marks Payment paid (`validatedAt`), order
+  paid/completed (`paidAt`), and increments each product's `totalSales` —
+  exactly once (status-guarded + unique `transactionId`); replays return
+  `200 {alreadyProcessed:true}`. Redirects are never proof of payment.
+  Server env: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (each enforced
+  at use; missing → 500 `Payments are not configured`).
+
+Everything else (downloads, …) lands in the S15+ steps of
 `DEVELOPMENT_ROADMAP.md`.
