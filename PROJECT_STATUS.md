@@ -1,9 +1,10 @@
 # PixelMart Server — PROJECT_STATUS
 
-Last updated: 2026-12-22 (C29 session sync). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
+Last updated: 2026-12-22 (S19 session). Canonical plan: `C:\Users\RuKu\.opencode\plan\pixelmart-master-plan.md`. Read this file + `pixelmart-client/PROJECT_STATUS.md` at every session start.
 
 ## Last completed
 
+- **S19** — `feat(server): harden validation security and production cors` (rate limits on AI/uploads with Vercel trust-proxy, explicit 1MB JSON cap + 413 mapping, production CORS audit with boot warning, full route RBAC/ownership audit; 8/8 + 5/5 live checks). Owner Stripe/Vercel notes: the two Stripe secrets also go on the **server** Vercel project only, with the webhook secret from the Dashboard endpoint at `https://<server-domain>/api/payments/webhook`.
 - **C29** (client) — `feat(client): add admin payments and review moderation`; server companion `GET /api/payments/admin` (safe ledger DTO; live check 16/16). See client `PROJECT_STATUS.md`.
 - **C28** (client) — `feat(client): add admin products and orders management`; server companion admin order list/detail (`GET /api/orders/admin(/:id)`, buyer summaries, read-only by design — live check 16/16). See client `PROJECT_STATUS.md`.
 - **C27** (client) — `feat(client): add admin users and seller applications` (users manage dialog + applications review queue on S7/S9 endpoints; typecheck/lint/build pass). See client `PROJECT_STATUS.md`.
@@ -55,7 +56,7 @@ Last updated: 2026-12-22 (C29 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- **S19** — `feat(server): harden validation security and production cors` (per master execution order `… → C29 → S19 → S20 → C30`): zod validation on all inputs, ownership/RBAC audit of every route, rate-limit AI+upload, prod CORS audit, no sensitive payment fields in responses. No new secrets.
+- **S20** — `docs(server): add vercel production entrypoint and readme` (per master execution order `… → S19 → S20 → C30`): `api/index.ts` exporting the app, `vercel.json` rewrites → `/api/index`, local build green, README (setup, env table, auth-verification doc, live URLs placeholder), smoke health + products. No new secrets.
 
 ## Step checklist
 
@@ -77,12 +78,20 @@ Last updated: 2026-12-22 (C29 session sync). Canonical plan: `C:\Users\RuKu\.ope
 - [x] S16 — aggregation dashboard statistics
 - [x] S17 — Gemini AI recommendations (owner `GEMINI_API_KEY` provided locally; before C11)
 - [x] S18 — dev-guarded seed + index verification
-- [ ] S19 — hardening (zod, RBAC/ownership audit, rate limits, prod CORS)
+- [x] S19 — hardening (zod, RBAC/ownership audit, rate limits, prod CORS)
 - [ ] S20 — Vercel entrypoint (`api/index.ts`, `vercel.json`) + README
 
 Full scope + commit messages: `DEVELOPMENT_ROADMAP.md`.
 
-## Files changed at C29 (client + server companion)
+## Files changed at S19
+
+- `src/middleware/rateLimit.ts` (new) — `aiRateLimiter` (30/15min) and `uploadRateLimiter` (40/15min) with draft-8 headers and JSON 429 messages; wired on `POST /api/ai/recommend` and both `POST /api/uploads/*` routes.
+- `src/app.ts` — production-only `trust proxy 1` (real client IP behind Vercel; required by the limiter), boot warning when production has no `CLIENT_URL` (fail-closed CORS would block all browsers), and an explicit `express.json({ limit: "1mb" })` cap.
+- `src/middleware/errorHandler.ts` — maps body-parser `entity.too.large` to **413** `Request body is too large` (was falling through to 500).
+- `package.json`/`package-lock.json` — added `express-rate-limit`. `README.md` hardening section. `AGENTS.md` sequencing (S19 done, S20 next).
+- Audit result (no code change needed): all 81 route registrations reviewed — every mutating route is `verifyToken` + role-guarded (admin/seller/buyer), public routes are read-only GETs, ownership checks live in the controllers (orders, products, reviews, downloads, seller applications), and all bodies/queries are zod-parsed or id-validated; payment/product/order DTOs expose no secrets (the C29 safe-key assertion is part of the live check).
+
+History — files changed at C29 (client + server companion):
 
 - Server: `payment.controller.ts` `listAdminPayments` (safe DTO + minimal order summary) mounted at `GET /api/payments/admin` behind `verifyAdmin`; `README.md` updated.
 - Client: `admin-payments.tsx` + `admin-reviews.tsx` pages, `AdminPayment(sPage)` types. See client `PROJECT_STATUS.md`.
@@ -310,6 +319,12 @@ History — files changed at C1 (docs-only mirrors; committed as `6f24707`):
 - `DEVELOPMENT_ROADMAP.md`, `ARCHITECTURE.md`, `ENV_SETUP.md` — byte-identical copies of the client-repo canonical docs (SHA-256 verified equal across both repos at C1).
 - `.env.example` — was empty; now server env **names only**, all values blank (master plan §7: `MONGODB_URI, CLIENT_URL, NODE_ENV, PORT, BETTER_AUTH_URL, IMGBB_API_KEY, BLOB_READ_WRITE_TOKEN, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GEMINI_API_KEY`).
 
+## Tests + results (S19)
+
+- `npx tsc --noEmit` — exit 0. `npm run build` — exit 0.
+- Live harness (temp script, deleted after; built API): **8/8 PASS** — AI 31st request **429** with JSON message + draft-8 `RateLimit` header; upload 41st request 429; oversized JSON → **413** (not 500); Helmet `nosniff` and no `x-powered-by` intact.
+- Production CORS audit (second instance, `NODE_ENV=production`, `CLIENT_URL=https://pixelmart-client.vercel.app`): **5/5 PASS** — configured origin echoed 200; localhost origin **403** in production; foreign origin 403; no-Origin passes.
+
 History — C29 tests: server+client typecheck/lint/build exit 0; live check 16/16 (payments safe-field DTO exact keys, search/filter/400/403/401, review search + remove-with-reason + rating recompute, routes, cleanup verified).
 
 History — C28 tests: server+client typecheck/lint/build exit 0; live check 16/16 (admin list/detail/search by id+email/status filter/combined/400s/403/401, routes, cleanup verified).
@@ -467,6 +482,6 @@ History — C1 tests: client `npm run typecheck` + `npm run lint` exit 0; no ser
 
 ## Handoff
 
-- Exact commit message for this step's server companion: `feat(server): add admin payments list endpoint` (with C29 `feat(client): add admin payments and review moderation` in the client repo).
+- Exact commit message for this step: `feat(server): harden validation security and production cors`
 - `Git committed: YES` — owner instruction ("commit and continue") overrides the plan's default never-commit handoff. The real `.env` was never staged (gitignored).
-- Next step: S19 (server hardening) only, then STOP.
+- Next step: S20 (Vercel production entrypoint + README) only, then STOP.

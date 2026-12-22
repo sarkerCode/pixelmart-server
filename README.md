@@ -83,6 +83,20 @@ Set in `pixelmart-server/.env` (names only here; see `ENV_SETUP.md`):
 Until at least one of them is set, protected routes fail closed with the
 500 above; `/api/health` and other public routes keep working.
 
+## Hardening (S19)
+
+- Rate limits (15-min window, per client IP): `POST /api/ai/recommend`
+  30 requests; `POST /api/uploads/*` 40 requests → `429 {success:false,message}`.
+  In production `trust proxy` is enabled so the real client IP is used behind
+  Vercel.
+- JSON bodies are capped at 1 MB → `413 Request body is too large`
+  (binaries never pass through the JSON parser — Blob uploads are direct).
+- Production CORS is the exact `CLIENT_URL` origin only (localhost is
+  never allowed with `NODE_ENV=production`); a missing `CLIENT_URL` logs a
+  startup warning because browser requests would then all be rejected.
+- Every mutating route is auth + role guarded, and every request body/query
+  is zod-validated; responses never include secrets or payment internals.
+
 ## Routes so far
 
 - `GET /api/health` — `{ success, data: { status, database, timestamp } }`;

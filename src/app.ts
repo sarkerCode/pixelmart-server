@@ -1,5 +1,6 @@
 import express from "express";
 
+import { env } from "./config";
 import { getDatabaseState } from "./database";
 import {
   errorHandler,
@@ -23,6 +24,19 @@ import { userRouter } from "./modules/user/user.routes";
 
 const app = express();
 
+// Behind Vercel's proxy the real client IP arrives via X-Forwarded-For;
+// trusting one proxy hop is required for correct rate-limit keys and is
+// deliberately only enabled in production (local requests are direct).
+if (env.nodeEnv === "production") {
+  app.set("trust proxy", 1);
+  if (!env.clientUrl) {
+    // Fail-closed CORS would block every browser request: surface it at boot.
+    console.warn(
+      "CLIENT_URL is not set in production: browser requests will be rejected by CORS.",
+    );
+  }
+}
+
 app.disable("x-powered-by");
 app.use(securityHeaders);
 app.use(corsMiddleware);
@@ -34,7 +48,9 @@ app.use(requestLogger);
 // consume this path first.
 app.use("/api/payments/webhook", express.raw({ type: "application/json" }));
 
-app.use(express.json());
+// Explicit cap: binaries never pass through here (direct Blob upload, S10),
+// so 1MB is generous for JSON while bounding memory per request.
+app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", (_req, res) => {
   const database = getDatabaseState();

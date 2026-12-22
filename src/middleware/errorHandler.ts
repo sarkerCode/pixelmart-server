@@ -16,6 +16,15 @@ function isBodyParseError(err: unknown): boolean {
   );
 }
 
+/** body-parser rejects oversized JSON with type `entity.too.large` (413). */
+function isPayloadTooLargeError(err: unknown): boolean {
+  return (
+    err instanceof Error &&
+    ((err as { type?: string }).type === "entity.too.large" ||
+      (err as { status?: number }).status === 413)
+  );
+}
+
 /**
  * Central error handler. ApiError (and JSON parse failures) return their
  * safe client message; anything else is logged by error name only and
@@ -34,6 +43,11 @@ export function errorHandler(
 
   if (isBodyParseError(err)) {
     res.status(400).json({ success: false, message: "Invalid JSON body" });
+    return;
+  }
+
+  if (isPayloadTooLargeError(err)) {
+    res.status(413).json({ success: false, message: "Request body is too large" });
     return;
   }
 
