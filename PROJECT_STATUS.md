@@ -4,6 +4,7 @@ Last updated: 2026-12-22 (C30 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Last completed
 
+- **B12 (client, for cross-repo state)** — `refactor(client): extract shared product upload hooks` (committed+pushed, not deployed per batching rule; local smoke 19/19). No server change. See client `PROJECT_STATUS.md`.
 - **B9 (client, for cross-repo state)** — `feat(client): label seller earnings as estimates pending payout setup` (deployed live; monthly history net aligned to gross−commission). No server change. See client `PROJECT_STATUS.md`.
 - **B8+B11 (for cross-repo state)** — B8 documentation choice: `docs(server): document payment scope limitations` (no refund/cancel endpoints, earnings are estimates) + production live URL filled in README (guide D5 closed). B11 client SEO (sitemap/robots/OG image) deployed live — sitemap 20 URLs on prod domain. See client `PROJECT_STATUS.md`. No server code change.
 - **B7** — `ci(server): add github actions pipeline` + client `ci(client): add github actions pipeline and security headers` (committed+pushed+client deployed 2026-12-23): Actions on push/PR both repos (server: typecheck→typecheck:api→build→test; client: typecheck→lint→build with dummy build-only env) — **both first runs green on GitHub** (server `eff4ddc`, client `61fcbb5`). Client security headers live (`nosniff`, strict-origin referrer, SAMEORIGIN frame; CSP deferred). Unused `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` removed from client `.env.example`/README + both `ENV_SETUP.md` copies.
@@ -66,7 +67,7 @@ Last updated: 2026-12-22 (C30 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- Owner actions: (1) reconnect Vercel Git to `sarkerCode/pixelmart-server` / `pixelmart-client` (guide D6; projects still linked to template repos, pushes do not auto-deploy yet — CLI deploys work meanwhile); (2) production Google OAuth callback + Stripe webhook endpoint `https://pixelmart-server-pro.vercel.app/api/payments/webhook` (update `STRIPE_WEBHOOK_SECRET` on this project + CLI redeploy). Next agent step: client **B12 refactor** (guide §5); full payouts/refunds remain owner decisions.
+- Owner actions: (1) reconnect Vercel Git to `sarkerCode/pixelmart-server` / `pixelmart-client` (guide D6; projects still linked to template repos, pushes do not auto-deploy yet — CLI deploys work meanwhile); (2) production Google OAuth callback + Stripe webhook endpoint `https://pixelmart-server-pro.vercel.app/api/payments/webhook` (update `STRIPE_WEBHOOK_SECRET` on this project + CLI redeploy). Next agent step: none unblocked — B10/B13/B14 need owner decisions (guide §5); client B12 refactor awaits a batched deploy.
 
 ## Step checklist
 
