@@ -234,7 +234,11 @@ export const updateProduct: RequestHandler = async (req, res) => {
     assertStorageKeyBelongsToSeller(data.storageKey, sellerId);
   }
   const effectivePrice = data.price ?? existing.price;
-  const effectiveDiscount = data.discountPrice ?? existing.discountPrice;
+  // Explicit null clears the discount; `??` would treat it as unchanged.
+  const effectiveDiscount =
+    data.discountPrice !== undefined
+      ? data.discountPrice
+      : existing.discountPrice;
   if (effectiveDiscount != null && effectiveDiscount >= effectivePrice) {
     throw new ApiError(400, "Invalid discountPrice: Discount price must be less than price");
   }
