@@ -280,6 +280,11 @@ export const updateMyReview: RequestHandler = async (req, res) => {
 export const deleteMyReview: RequestHandler = async (req, res) => {
   const review = await findReviewOrThrow(paramId(req));
   assertOwner(review.buyerId, getAuthUserId(req));
+  // A moderated review is a moderation record: deleting it would also
+  // free the (buyerId, productId) slot and allow a replacement review.
+  if (review.removedAt) {
+    throw new ApiError(403, "This review was removed by an administrator");
+  }
   await Review.deleteOne({ _id: review._id });
   await recomputeProductRating(String(review.productId));
   res.status(200).json({ success: true, message: "Review deleted", data: { id: String(review._id) } });
