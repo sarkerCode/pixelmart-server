@@ -38,8 +38,16 @@ export function getDatabaseState(): DatabaseState {
 
 /** Connects to MongoDB (Atlas) once; concurrent/cold-start callers share the promise. */
 export async function connectDB(): Promise<typeof mongoose> {
-  if (cache.conn) {
+  if (cache.conn && getDatabaseState() === "connected") {
     return cache.conn;
+  }
+  // A cached connection can outlive the driver's sockets (serverless
+  // instances are frozen between invocations and Atlas drops idle
+  // connections). Handing that dead connection out would make every
+  // query buffer until timeout, so drop the stale cache and reconnect.
+  if (getDatabaseState() !== "connecting") {
+    cache.conn = null;
+    cache.promise = null;
   }
   if (!cache.promise) {
     cache.promise = mongoose.connect(env.mongoDbUri);
