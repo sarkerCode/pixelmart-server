@@ -225,6 +225,12 @@ Until at least one of them is set, protected routes fail closed with the
   fields only (id, transaction, gateway, amount, status, validatedAt,
   createdAt + minimal order summary).
 
+- **Payments limitations (scope decision, B8):** no refund or
+  order-cancellation endpoints exist — paid orders cannot be refunded or
+  cancelled through the API (`orderStatus: "cancelled"` is defined but
+  unreachable), and seller earnings are reporting estimates with no payout
+  rail. Webhook handling covers successful payments only.
+
 - Downloads (buyer, S15): `GET /api/downloads/:productId` — requires a
   **paid** order containing the product (else 403; unknown product 404),
   then streams the private Blob server-side via
