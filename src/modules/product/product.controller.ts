@@ -245,14 +245,19 @@ export const updateProduct: RequestHandler = async (req, res) => {
       (updates as Record<string, unknown>)[key] = value;
     }
   }
-  // Content changed -> back to moderation queue.
+  // Content changed -> back to moderation queue. The previous rejection
+  // reason is dropped with $unset: Mongoose strips `undefined` values
+  // from $set, which used to leave the old reason on the pending product.
   updates.status = "pending";
-  updates.rejectionReason = undefined;
 
-  const updated = await Product.findByIdAndUpdate(existing._id, { $set: updates }, {
-    new: true,
-    runValidators: true,
-  }).lean<IProduct>();
+  const updated = await Product.findByIdAndUpdate(
+    existing._id,
+    { $set: updates, $unset: { rejectionReason: 1 } },
+    {
+      new: true,
+      runValidators: true,
+    },
+  ).lean<IProduct>();
   res.status(200).json({
     success: true,
     message: "Product updated",
