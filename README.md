@@ -9,7 +9,7 @@ See `DEVELOPMENT_ROADMAP.md` for the S1–S20 plan and `ARCHITECTURE.md`
 for the system design. The authentication flow below is the S6 contract
 every protected route builds on.
 
-- **Live API:** _pending deployment_ (`https://<pixelmart-server>.vercel.app`)
+- **Live API:** https://pixelmart-server-pro.vercel.app
 - **Stack:** Node.js, Express 5, TypeScript (strict), MongoDB Atlas via
   Mongoose 9, `jose` (JWKS JWT verification), Stripe, Vercel Blob,
   Multer + ImgBB proxy, Gemini (AI recommendations), Zod validation,
