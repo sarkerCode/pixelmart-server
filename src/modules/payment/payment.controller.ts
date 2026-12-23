@@ -257,6 +257,27 @@ export const handleStripeWebhook: RequestHandler = async (req, res) => {
         return;
       }
 
+      // Delayed-notification payment methods complete Checkout while the
+      // session is still unpaid; Stripe then sends
+      // checkout.session.async_payment_succeeded once the money arrives.
+      // Only a paid session may release the order or its downloads.
+      if (sessionObject.payment_status !== "paid") {
+        alreadyProcessed = true;
+        return;
+      }
+      // Never trust the event alone: the captured amount must match the
+      // server-side order snapshot exactly, in the expected currency.
+      if (
+        sessionObject.amount_total !== Math.round(order.total * 100) ||
+        (sessionObject.currency ?? "").toLowerCase() !== "usd"
+      ) {
+        console.error(
+          `Stripe session ${sessionObject.id} mismatch: expected ${Math.round(order.total * 100)} usd, got ${sessionObject.amount_total} ${sessionObject.currency}`,
+        );
+        alreadyProcessed = true;
+        return;
+      }
+
       const now = new Date();
       await Payment.findOneAndUpdate(
         { transactionId: sessionObject.id },
