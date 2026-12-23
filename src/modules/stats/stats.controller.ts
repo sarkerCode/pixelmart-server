@@ -11,6 +11,7 @@ import { Payment } from "../payment/payment.model";
 import { Product } from "../product/product.model";
 import { Review } from "../review/review.model";
 import { User } from "../user/user.model";
+import { splitEarnings } from "./earnings";
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -213,15 +214,16 @@ export const getSellerStats: RequestHandler = async (req, res) => {
     revenue: round2(row.revenue),
   }));
 
+  const earnings = splitEarnings(grossCents);
   res.status(200).json({
     success: true,
     message: "Seller stats fetched",
     data: {
       productsByStatus,
       totalSales: salesRow?.units ?? 0,
-      grossEarnings: grossCents / 100,
-      commission: round2((grossCents / 100) * 0.1),
-      netEarnings: round2((grossCents / 100) * 0.9),
+      grossEarnings: earnings.gross,
+      commission: earnings.commission,
+      netEarnings: earnings.net,
       avgRating: ratingRow?.ratings ? round2(ratingRow.weighted / ratingRow.ratings) : 0,
       monthlySales: monthly,
       bestSellers,
@@ -292,13 +294,17 @@ export const getSellerSales: RequestHandler = async (req, res) => {
 
   const grossCents = Math.round((totalsRow?.gross ?? 0) * 100);
 
+  const totals = splitEarnings(grossCents);
   res.status(200).json({
     success: true,
     message: "Seller sales fetched",
     data: {
       sales: (rows as SalesRow[]).map((row) => {
-        const gross = Math.round(row.items.price * 100 * row.items.quantity) / 100;
-        const commission = Math.round(gross * 10) / 100; // 10% in cents
+        const split = splitEarnings(
+          Math.round(row.items.price * 100 * row.items.quantity),
+        );
+        const gross = split.gross;
+        const commission = split.commission;
         return {
           orderId: String(row._id),
           date: row.paidAt ?? row.createdAt,
@@ -310,15 +316,15 @@ export const getSellerSales: RequestHandler = async (req, res) => {
           price: row.items.price,
           gross,
           commission,
-          net: round2(gross - commission),
+          net: split.net,
         };
       }),
       totals: {
         lines: totalsRow?.lines ?? 0,
         units: totalsRow?.units ?? 0,
-        gross: grossCents / 100,
-        commission: round2((grossCents / 100) * 0.1),
-        net: round2((grossCents / 100) * 0.9),
+        gross: totals.gross,
+        commission: totals.commission,
+        net: totals.net,
       },
       pagination: {
         total: totalsRow?.lines ?? 0,

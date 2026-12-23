@@ -8,6 +8,7 @@ import { Payment } from "../payment/payment.model";
 import { Product, type IProduct } from "../product/product.model";
 import { User } from "../user/user.model";
 import { Order, type IOrder } from "./order.model";
+import { computeOrderTotals, effectivePriceCents, type PricingLine } from "./orderPricing";
 
 function firstIssue(error: z.ZodError): string {
   const issue = error.issues[0];
@@ -36,15 +37,6 @@ const listQuerySchema = z.object({
 function paramId(req: Request): string {
   const raw = req.params.id;
   return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
-}
-
-/** Effective unit price: a valid discountPrice (< price) wins, else price. */
-function effectivePriceCents(product: IProduct): number {
-  const effective =
-    product.discountPrice != null && product.discountPrice < product.price
-      ? product.discountPrice
-      : product.price;
-  return Math.round(effective * 100);
 }
 
 interface OrderItemSummary {
@@ -155,9 +147,7 @@ export const createOrder: RequestHandler = async (req, res) => {
   const productById = new Map(products.map((p) => [String(p._id), p]));
 
   const items: IOrder["items"] = [];
-  let subtotalCents = 0;
-  let discountCents = 0;
-  let totalCents = 0;
+  const pricingLines: PricingLine[] = [];
 
   for (const productId of productIds) {
     const product = productById.get(productId);
@@ -181,11 +171,11 @@ export const createOrder: RequestHandler = async (req, res) => {
       price: effectiveCents / 100,
       quantity,
     });
-    subtotalCents += priceCents * quantity;
-    discountCents += (priceCents - effectiveCents) * quantity;
-    totalCents += effectiveCents * quantity;
+    pricingLines.push({ priceCents, effectiveCents, quantity });
   }
 
+  const { subtotalCents, discountCents, totalCents } =
+    computeOrderTotals(pricingLines);
   const order = await Order.create({
     buyerId,
     items,

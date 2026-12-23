@@ -18,6 +18,31 @@ interface SellerSummary {
  * `storageKey` (private Blob pathname) and `rejectionReason` (moderation
  * internals) that the seller DTO exposes to its owner/admins.
  */
+/** Sync single-product mapper (B6 extraction): pure + unit-testable. */
+export function toPublicProductResponse(product: IProduct, seller: SellerSummary | null) {
+  return {
+    id: String(product._id),
+    name: product.name,
+    description: product.description,
+    shortDescription: product.shortDescription ?? null,
+    images: product.images,
+    status: product.status,
+    sellerId: String(product.sellerId),
+    seller,
+    categoryId: String(product.categoryId),
+    price: product.price,
+    discountPrice: product.discountPrice ?? null,
+    tags: product.tags,
+    fileType: product.fileType,
+    fileSize: product.fileSize,
+    totalSales: product.totalSales,
+    avgRating: product.avgRating,
+    ratingCount: product.ratingCount,
+    createdAt: product.createdAt,
+    updatedAt: product.updatedAt,
+  };
+}
+
 export async function toPublicProductResponses(products: IProduct[]) {
   const sellerIds = [...new Set(products.map((p) => String(p.sellerId)))];
   const sellers = sellerIds.length
@@ -30,27 +55,9 @@ export async function toPublicProductResponses(products: IProduct[]) {
     ]),
   );
 
-  return products.map((product) => ({
-    id: String(product._id),
-    name: product.name,
-    description: product.description,
-    shortDescription: product.shortDescription ?? null,
-    images: product.images,
-    status: product.status,
-    sellerId: String(product.sellerId),
-    seller: sellerById.get(String(product.sellerId)) ?? null,
-    categoryId: String(product.categoryId),
-    price: product.price,
-    discountPrice: product.discountPrice ?? null,
-    tags: product.tags,
-    fileType: product.fileType,
-    fileSize: product.fileSize,
-    totalSales: product.totalSales,
-    avgRating: product.avgRating,
-    ratingCount: product.ratingCount,
-    createdAt: product.createdAt,
-    updatedAt: product.updatedAt,
-  }));
+  return products.map((product) =>
+    toPublicProductResponse(product, sellerById.get(String(product.sellerId)) ?? null),
+  );
 }
 
 function firstIssue(error: z.ZodError): string {
