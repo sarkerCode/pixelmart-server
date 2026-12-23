@@ -1,0 +1,3 @@
+# Never upload local secrets or Vercel's own state on CLI deploys (2026-12-23 safeguard).
+.env*
+.vercel
