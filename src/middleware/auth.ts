@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import type { JWTPayload } from "jose";
 
 import { env } from "../config";
 import { User, type UserRole, type UserStatus } from "../modules/user/user.model";
@@ -26,10 +26,29 @@ function resolveIssuer(): string | null {
   }
 }
 
-let cachedJwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+/**
+ * jose v6 is ESM-only ("type": "module", no CJS entry); this server
+ * compiles to CommonJS, where a static require() of it crashes on
+ * Vercel with ERR_REQUIRE_ESM. Load it lazily via dynamic import()
+ * (preserved natively by @vercel/node's esbuild) and cache both the
+ * module promise and the JWKS handle.
+ */
+type JoseModule = typeof import("jose");
 
-function getJwks(issuer: string): ReturnType<typeof createRemoteJWKSet> {
+let josePromise: Promise<JoseModule> | null = null;
+
+function loadJose(): Promise<JoseModule> {
+  josePromise ??= import("jose");
+  return josePromise;
+}
+
+let cachedJwks: ReturnType<JoseModule["createRemoteJWKSet"]> | null = null;
+
+async function getJwks(
+  issuer: string,
+): Promise<ReturnType<JoseModule["createRemoteJWKSet"]>> {
   if (!cachedJwks) {
+    const { createRemoteJWKSet } = await loadJose();
     cachedJwks = createRemoteJWKSet(new URL(`${issuer}/api/auth/jwks`), {
       timeoutDuration: 5000,
     });
@@ -78,7 +97,8 @@ export async function verifyToken(
 
     let payload: JWTPayload;
     try {
-      const verified = await jwtVerify(token, getJwks(issuer), {
+      const { jwtVerify } = await loadJose();
+      const verified = await jwtVerify(token, await getJwks(issuer), {
         issuer,
         algorithms: ["EdDSA", "ES256"],
       });
