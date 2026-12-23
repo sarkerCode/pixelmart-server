@@ -67,7 +67,7 @@ Last updated: 2026-12-22 (C30 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Next checkpoint
 
-- Owner actions: (1) reconnect Vercel Git to `sarkerCode/pixelmart-server` / `pixelmart-client` (guide D6; projects still linked to template repos, pushes do not auto-deploy yet — CLI deploys work meanwhile); (2) production Google OAuth callback + Stripe webhook endpoint `https://pixelmart-server-pro.vercel.app/api/payments/webhook` (update `STRIPE_WEBHOOK_SECRET` on this project + CLI redeploy). Next agent step: none unblocked — B10/B13/B14 need owner decisions (guide §5); client B12 refactor awaits a batched deploy.
+- Owner actions: (1) reconnect Vercel Git to `sarkerCode/pixelmart-server` / `pixelmart-client` (guide D6; projects still linked to template repos, pushes do not auto-deploy yet — CLI deploys work meanwhile); (2) production Google OAuth callback + Stripe webhook endpoint `https://pixelmart-server-pro.vercel.app/api/payments/webhook` (update `STRIPE_WEBHOOK_SECRET` on this project + CLI redeploy). Next agent step: none — requirements audit (2026-12-23) closed B10/B13/B14 as out-of-scope (see client status/guide §0A citations); client B12 refactor awaits a batched deploy when the owner wants it live.
 
 ## Step checklist
 
