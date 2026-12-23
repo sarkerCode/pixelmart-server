@@ -24,14 +24,14 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 | ID | Status | Sev | What to fix | Files | Commit message |
 |----|--------|-----|-------------|-------|----------------|
-| S1 | [ ] | High | Stripe webhook fulfills without checking `payment_status`/amount. Require `session.payment_status === "paid"` and `amount_total === Math.round(order.total*100)` + `currency === "usd"` before marking paid; unpaid `checkout.session.completed` only acks (async success arrives later). | `src/modules/payment/payment.controller.ts` | `fix(server): only fulfill paid stripe checkout sessions` |
+| S1 | [x] | High | Stripe webhook fulfills without checking `payment_status`/amount. Require `session.payment_status === "paid"` and `amount_total === Math.round(order.total*100)` + `currency === "usd"` before marking paid; unpaid `checkout.session.completed` only acks (async success arrives later). | `src/modules/payment/payment.controller.ts` | `fix(server): only fulfill paid stripe checkout sessions` |
 | S2 | [ ] | Med | Duplicate Checkout Sessions per order → double charge unrecorded. Reuse an open session for the order (or Stripe idempotency key); mark the old pending `Payment` failed when creating a new one. | `src/modules/payment/payment.controller.ts` | `fix(server): dedupe stripe checkout sessions per order` |
 | S3 | [ ] | Med | Admin hard delete destroys paid downloads. Refuse when the product has sales / paid orders (archive instead); delete the Blob only when no other product shares the key. | `src/modules/product/adminProduct.controller.ts` | `fix(server): protect sold products from hard delete` |
 | S4 | [ ] | Med | `verifyBuyer` exact role locks promoted users out of their own orders/downloads/reviews. Use `verifyToken` + ownership scoping for own resources; keep role gates only for role-specific features. | `src/modules/order/order.routes.ts`, `src/modules/download/download.routes.ts`, `src/modules/review/review.routes.ts`, `src/modules/stats/stats.routes.ts`, `src/modules/payment/payment.routes.ts` | `fix(server): scope buyer routes by ownership not role` |
-| S5 | [ ] | Med | Home feed shows admin-removed reviews. Add `{ removedAt: null }` match to the `latestReviews` aggregation (match how other review queries filter). | `src/modules/product/publicProduct.controller.ts` | `fix(server): hide removed reviews from home feed` |
-| S6 | [ ] | Med | Buyer can delete an admin-removed review and re-review. Return 403 when `review.removedAt` is set. | `src/modules/review/review.controller.ts` | `fix(server): block deleting admin-removed reviews` |
-| S7 | [ ] | Low | `$set: { rejectionReason: undefined }` is stripped by Mongoose, so old rejection text survives resubmission. Use `$unset: { rejectionReason: 1 }`. | `src/modules/product/product.controller.ts` | `fix(server): clear rejection reason on resubmission` |
-| S8 | [ ] | Low | `data.discountPrice ?? existing.discountPrice` treats explicit `null` (clear discount) as unchanged. Check `!== undefined`. | `src/modules/product/product.controller.ts` | `fix(server): honor explicit null discount price` |
+| S5 | [x] | Med | Home feed shows admin-removed reviews. Add `{ removedAt: null }` match to the `latestReviews` aggregation (match how other review queries filter). | `src/modules/product/publicProduct.controller.ts` | `fix(server): hide removed reviews from home feed` |
+| S6 | [x] | Med | Buyer can delete an admin-removed review and re-review. Return 403 when `review.removedAt` is set. | `src/modules/review/review.controller.ts` | `fix(server): block deleting admin-removed reviews` |
+| S7 | [x] | Low | `$set: { rejectionReason: undefined }` is stripped by Mongoose, so old rejection text survives resubmission. Use `$unset: { rejectionReason: 1 }`. | `src/modules/product/product.controller.ts` | `fix(server): clear rejection reason on resubmission` |
+| S8 | [x] | Low | `data.discountPrice ?? existing.discountPrice` treats explicit `null` (clear discount) as unchanged. Check `!== undefined`. | `src/modules/product/product.controller.ts` | `fix(server): honor explicit null discount price` |
 | S9 | [ ] | Low | Blob-token passthrough body `payload.pathname` is dereferenced without validation → 500. Zod-validate before use. | `src/modules/upload/upload.controller.ts` | `fix(server): validate blob token payload` |
 | S10 | [ ] | Low | Last-active-admin guard is count-then-update (TOCTOU). Make the check + write atomic (transaction / conditional update). | `src/modules/user/user.controller.ts` | `fix(server): make last-admin guard atomic` |
 | S11 | [ ] | Low | Duplicate pending seller applications under concurrency. Add partial unique index `{userId:1}` where `status:"pending"`, map duplicate key to 409. | `src/modules/sellerApplication/sellerApplication.model.ts`, `.controller.ts` | `fix(server): enforce one pending seller application` |
@@ -45,8 +45,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 | ID | Status | Sev | What to fix | Files | Commit message |
 |----|--------|-----|-------------|-------|----------------|
-| C1 | [ ] | Med | `next/image` only allows `i.ibb.co`; Google OAuth avatars are `lh3.googleusercontent.com` → runtime error / 400. Add the host to `images.remotePatterns`. | `next.config.ts` | `fix(client): allow google avatar host in next image` |
-| C2 | [ ] | Med | `returnTo` open-redirect: control chars survive decoding (`/%09/evil.com` → `/\t/evil.com`). Reject `/[\u0000-\u001f\u007f]/` after decode. | `components/auth/login-form.tsx` | `fix(client): harden returnTo sanitization` |
+| C1 | [x] | Med | `next/image` only allows `i.ibb.co`; Google OAuth avatars are `lh3.googleusercontent.com` → runtime error / 400. Add the host to `images.remotePatterns`. | `next.config.ts` | `fix(client): allow google avatar host in next image` |
+| C2 | [x] | Med | `returnTo` open-redirect: control chars survive decoding (`/%09/evil.com` → `/\t/evil.com`). Reject `/[\u0000-\u001f\u007f]/` after decode. | `components/auth/login-form.tsx` | `fix(client): harden returnTo sanitization` |
 | C3 | [ ] | Med | Wrong-role users are stranded on `/unauthorized` after a role change. Redirect to their own dashboard (or render a link) with a loop guard; header link should not use the stale session role. | `components/auth/role-guard.tsx`, `components/layout/public-header.tsx` | `fix(client): route wrong-role users to their dashboard` |
 | C4 | [ ] | Med | Paginator hidden when a page becomes empty; `page` never clamped to `totalPages`. Render controls when `totalPages > 1` and clamp after refetch. | `components/dashboard/admin-products.tsx`, `seller-products.tsx`, `admin-seller-applications.tsx`, `components/dashboard/buyer-reviews.tsx`, `components/reviews/product-reviews.tsx` | `fix(client): keep pagination controls on empty pages` |
 | C5 | [ ] | Med | Created-but-unpaid order is unrecoverable after leaving checkout (cart cleared, retry state lost). Persist the pending order id and add a "complete payment" action in purchases. | `components/cart/checkout-page.tsx`, `components/dashboard/buyer-purchases.tsx` | `fix(client): let buyers resume pending payments` |
@@ -66,9 +66,11 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | C19 | [ ] | Low | Blurring a price input resets to page 1 even when unchanged. No-op when the value is unchanged. | `components/explore/explore-content.tsx` | `fix(client): keep page when price unchanged` |
 | C20 | [ ] | Low | Out-of-range `?page=` on explore is a dead end. Clamp to the last page. | `components/explore/explore-content.tsx` | `fix(client): clamp explore page to last page` |
 | C21 | [ ] | Low | Google button always rendered, even when the provider is not configured. Hide when unconfigured. | `components/auth/login-form.tsx` | `fix(client): hide google button when unconfigured` |
-| C22 | [ ] | Low | Mojibake `Ã—` instead of `×`. | `components/cart/checkout-page.tsx` | `fix(client): correct checkout quantity separator` |
+| C22 | [x] | Low | Mojibake `Ã—` instead of `×`. | `components/cart/checkout-page.tsx` | `fix(client): correct checkout quantity separator` |
 
 ## Execution log
 
-- 2026-12-23: workflow file created (this session). Steps are executed top to bottom; see the
-  status column and `git log` in each repo for what is done.
+- 2026-12-23: workflow file created. Done this session: S1, S5, S6, S7, S8 (server) and C1, C2,
+  C22 (client) — one commit each.
+- If a step looks unticked, trust `git log --oneline` in each repo first: every step's commit
+  message is unique, so a completed step is always visible there.
