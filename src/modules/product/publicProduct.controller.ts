@@ -235,6 +235,9 @@ export const getHomeFeeds: RequestHandler = async (req, res) => {
       ]),
       Review.aggregate([
         { $sort: { createdAt: -1 } },
+        // Same convention as every other public review query: a review
+        // soft-removed by an admin is never shown publicly.
+        { $match: { removedAt: { $exists: false } } },
         {
           $lookup: {
             from: "products",
