@@ -50,7 +50,10 @@ export async function connectDB(): Promise<typeof mongoose> {
     cache.promise = null;
   }
   if (!cache.promise) {
-    cache.promise = mongoose.connect(env.mongoDbUri);
+    // Explicit database name (renamed from the driver-default `test` on the
+    // shared cluster; data copied over). Matches the client Better Auth
+    // store in pixelmart-client/lib/auth.ts.
+    cache.promise = mongoose.connect(env.mongoDbUri, { dbName: "pixelmartdb" });
   }
   try {
     cache.conn = await cache.promise;
