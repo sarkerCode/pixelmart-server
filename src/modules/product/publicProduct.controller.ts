@@ -155,6 +155,7 @@ export const listPublicProducts: RequestHandler = async (req, res) => {
     data: {
       data: await toPublicProductResponses(products),
       total,
+      totalCount: total,
       page: data.page,
       pageSize: data.pageSize,
       totalPages: Math.max(1, Math.ceil(total / data.pageSize)),
