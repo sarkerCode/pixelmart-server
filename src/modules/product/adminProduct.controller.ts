@@ -7,6 +7,7 @@ import { env } from "../../config";
 import { ApiError } from "../../utils/ApiError";
 import { findProductOrThrow, toProductResponse } from "./product.controller";
 import { Product, type IProduct } from "./product.model";
+import { User } from "../user/user.model";
 
 const listQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -34,6 +35,24 @@ function escapeRegExp(value: string): string {
 function paramId(req: Request): string {
   const raw = req.params.id;
   return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
+}
+
+/** Admin DTO enrichment: seller name/email so the table never shows raw IDs. */
+async function toAdminProductResponses(products: IProduct[]) {
+  const sellerIds = [...new Set(products.map((p) => String(p.sellerId)))];
+  const sellers = sellerIds.length
+    ? await User.find({ _id: { $in: sellerIds } }).select("name email").lean()
+    : [];
+  const sellerById = new Map(
+    sellers.map((s) => [
+      String(s._id),
+      { id: String(s._id), name: s.name, email: s.email },
+    ]),
+  );
+  return products.map((product) => ({
+    ...toProductResponse(product),
+    seller: sellerById.get(String(product.sellerId)) ?? null,
+  }));
 }
 
 /** Admin moderation list: every status, newest first, filterable. */
@@ -66,7 +85,7 @@ export const listAdminProducts: RequestHandler = async (req, res) => {
     success: true,
     message: "Products fetched",
     data: {
-      products: products.map(toProductResponse),
+      products: await toAdminProductResponses(products),
       pagination: {
         total,
         page,
@@ -79,10 +98,11 @@ export const listAdminProducts: RequestHandler = async (req, res) => {
 
 export const getAdminProduct: RequestHandler = async (req, res) => {
   const product = await findProductOrThrow(paramId(req));
+  const [data] = await toAdminProductResponses([product]);
   res.status(200).json({
     success: true,
     message: "Product fetched",
-    data: toProductResponse(product),
+    data,
   });
 };
 
