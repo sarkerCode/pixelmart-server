@@ -369,6 +369,7 @@ export const getAdminStats: RequestHandler = async (req, res) => {
     revenueAgg,
     monthlyRevenueAgg,
     monthlyRegistrationsAgg,
+    monthlySalesAgg,
     categoryAgg,
   ] = await Promise.all([
     User.aggregate([
@@ -402,6 +403,21 @@ export const getAdminStats: RequestHandler = async (req, res) => {
         $group: {
           _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },
           count: { $sum: 1 } },
+      },
+    ]),
+    Order.aggregate([
+      { $match: { paymentStatus: "paid" } },
+      {
+        $group: {
+          _id: {
+            $dateToString: {
+              format: "%Y-%m",
+              date: { $ifNull: ["$paidAt", "$createdAt"] },
+            },
+          },
+          orders: { $sum: 1 },
+          units: { $sum: { $sum: "$items.quantity" } },
+        },
       },
     ]),
     Category.aggregate([
@@ -463,6 +479,17 @@ export const getAdminStats: RequestHandler = async (req, res) => {
     (bucket) => ({ month: bucket.month, label: bucket.label, count: 0 }),
   ).map((row, index) => ({ ...row, label: buckets[index]?.label ?? row.month }));
 
+  const monthlySales = fillMonths(
+    buckets,
+    (monthlySalesAgg as { _id: string; orders: number; units: number }[]).map((row) => ({
+      month: row._id,
+      label: "",
+      orders: row.orders,
+      units: row.units,
+    })),
+    (bucket) => ({ month: bucket.month, label: bucket.label, orders: 0, units: 0 }),
+  ).map((row, index) => ({ ...row, label: buckets[index]?.label ?? row.month }));
+
   res.status(200).json({
     success: true,
     message: "Admin stats fetched",
@@ -474,6 +501,7 @@ export const getAdminStats: RequestHandler = async (req, res) => {
       totalOrders,
       verifiedRevenue: round2((revenueAgg[0] as { revenue: number } | undefined)?.revenue ?? 0),
       monthlyRevenue,
+      monthlySales,
       monthlyRegistrations,
       categoryDistribution: (
         categoryAgg as { _id: Types.ObjectId; name: string; isActive: boolean; productCount: number }[]
