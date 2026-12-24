@@ -9,6 +9,7 @@ import { ApiError } from "../../utils/ApiError";
 import { Order, type IOrder } from "../order/order.model";
 import { Payment, type IPayment } from "./payment.model";
 import { Product } from "../product/product.model";
+import { User } from "../user/user.model";
 
 function firstIssue(error: z.ZodError): string {
   const issue = error.issues[0];
@@ -160,12 +161,23 @@ export const listAdminPayments: RequestHandler = async (req, res) => {
         .select("buyerId total paymentStatus orderStatus")
         .lean()
     : [];
+  const buyerIds = [...new Set(orders.map((o) => String(o.buyerId)))];
+  const buyers = buyerIds.length
+    ? await User.find({ _id: { $in: buyerIds } }).select("name email").lean()
+    : [];
+  const buyerById = new Map(
+    buyers.map((b) => [
+      String(b._id),
+      { id: String(b._id), name: b.name, email: b.email },
+    ]),
+  );
   const orderById = new Map(
     orders.map((o) => [
       String(o._id),
       {
         id: String(o._id),
         buyerId: String(o.buyerId),
+        buyer: buyerById.get(String(o.buyerId)) ?? null,
         total: o.total,
         paymentStatus: o.paymentStatus,
         orderStatus: o.orderStatus,
