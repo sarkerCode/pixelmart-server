@@ -11,7 +11,7 @@ every protected route builds on.
 
 - **Live API:** https://pixelmart-server-pro.vercel.app
 - **Stack:** Node.js, Express 5, TypeScript (strict), MongoDB Atlas via
-  Mongoose 9, `jose` (JWKS JWT verification), Stripe, Vercel Blob,
+  Mongoose 9, Node `crypto` (JWKS JWT verification), Stripe, Vercel Blob,
   Multer + ImgBB proxy, Gemini (AI recommendations), Zod validation,
   Helmet, CORS allowlist, express-rate-limit.
 - **Companion client:** `pixelmart-client` (Next.js 16, Better Auth).
@@ -77,10 +77,12 @@ only **verifies** tokens. Users can never self-assign `role`/`status`
 2. The client fetches a short-lived JWT from `GET <client-origin>/api/auth/token`
    (the client `lib/api.ts` does this automatically) and calls this API with
    `Authorization: Bearer <jwt>`.
-3. `verifyToken` (`src/middleware/auth.ts`) verifies the JWT with `jose`:
+3. `verifyToken` (`src/middleware/auth.ts`) verifies the JWT with Node's
+   built-in `crypto` (no JWT library — `jose` is ESM-only and crashes under
+   Vercel's CommonJS bundling with `ERR_REQUIRE_ESM`):
    signature against the remote JWKS at `<issuer>/api/auth/jwks`
-   (`createRemoteJWKSet`, cached), **issuer** must equal the configured
-   client origin, and expiry is enforced by `jwtVerify`. Accepted
+   (fetched via `fetch`, cached for 5 minutes), **issuer** must equal the
+   configured client origin, and expiry is enforced explicitly. Accepted
    algorithms: `EdDSA` (Better Auth's default signing key) and `ES256`.
 4. On a valid JWT, `verifyToken` loads the **current** `role`/`status` from
    the mirrored `user` collection by the token subject (`sub`). Role/status
@@ -116,10 +118,10 @@ All errors use the central handler: `{ success: false, message }`.
 
 Set in `pixelmart-server/.env` (names only here; see `ENV_SETUP.md`):
 
-- `BETTER_AUTH_URL` — the client origin that issues JWTs
-  (`http://localhost:3000` locally, the deployed client domain in
-  production). Falls back to `CLIENT_URL` when unset.
-- `CLIENT_URL` — same client origin; also drives the CORS allowlist (S4).
+- `CLIENT_URL` — the client origin that issues JWTs and drives the CORS
+  allowlist (`http://localhost:3000` locally, the deployed client domain in
+  production). This is the authoritative issuer origin.
+- `BETTER_AUTH_URL` — documented alias/fallback when `CLIENT_URL` is unset.
 
 Until at least one of them is set, protected routes fail closed with the
 500 above; `/api/health` and other public routes keep working.
