@@ -79,6 +79,21 @@ export const getBuyerStats: RequestHandler = async (req, res) => {
   ]);
 
   const totals = orderAgg[0] as { purchases: number; spent: number } | undefined;
+  const recentPurchases = await toOrderResponses(recentOrders);
+  // Requirement: recent downloads on the buyer overview. Downloads are
+  // unlocked by paid orders, so the latest paid items are the downloadable
+  // products (full download flow stays in Purchases detail).
+  const recentDownloads = recentPurchases
+    .flatMap((order) =>
+      order.items.map((item) => ({
+        orderId: order.id,
+        productId: item.productId,
+        productName: item.product?.name ?? null,
+        fileType: item.product?.fileType ?? null,
+        purchasedAt: order.paidAt ?? order.createdAt,
+      })),
+    )
+    .slice(0, 5);
 
   res.status(200).json({
     success: true,
@@ -88,7 +103,8 @@ export const getBuyerStats: RequestHandler = async (req, res) => {
       totalSpent: round2(totals?.spent ?? 0),
       downloadableCount: downloadableAgg[0]?.count ?? 0,
       reviewCount,
-      recentPurchases: await toOrderResponses(recentOrders),
+      recentPurchases,
+      recentDownloads,
     },
   });
 };
