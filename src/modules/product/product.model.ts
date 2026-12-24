@@ -77,6 +77,8 @@ productSchema.index({ price: 1 });
 productSchema.index({ totalSales: -1 });
 productSchema.index({ createdAt: -1 });
 productSchema.index({ sellerId: 1 });
+productSchema.index({ status: 1, fileType: 1 });
+productSchema.index({ status: 1, avgRating: -1 });
 productSchema.index({ name: "text", description: "text", tags: "text" });
 
 export const Product: Model<IProduct> =

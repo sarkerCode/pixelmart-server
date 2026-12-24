@@ -68,6 +68,9 @@ const orderSchema = new Schema<IOrder>(
 );
 
 orderSchema.index({ buyerId: 1, createdAt: -1 });
+orderSchema.index({ paymentStatus: 1, createdAt: -1 });
+// Multikey index so seller-scoped aggregations (sales/earnings) match in DB.
+orderSchema.index({ "items.sellerId": 1 });
 
 export const Order: Model<IOrder> =
   (mongoose.models.Order as Model<IOrder> | undefined) ??
