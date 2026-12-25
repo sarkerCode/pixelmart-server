@@ -173,7 +173,8 @@ Until at least one of them is set, protected routes fail closed with the
 - Admin product moderation: `GET /api/products/admin` (all statuses,
   status/category/search filters + pagination), `GET /api/products/admin/:id`,
   `PATCH …/approve`, `PATCH …/reject` (reason required, stored for the
-  seller), `PATCH …/archive`, `DELETE …` (hard delete + Blob cleanup).
+  seller), `PATCH …/archive`, `PATCH …/restore` (archived → approved),
+  `DELETE …` (hard delete + Blob cleanup).
 
 - Public discovery: `GET /api/products` (approved only; `$text` search
   over name/description/tags + category/seller/price/rating/fileType

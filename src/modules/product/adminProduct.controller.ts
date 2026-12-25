@@ -164,6 +164,24 @@ export const archiveAdminProduct: RequestHandler = async (req, res) => {
   });
 };
 
+/** Archived -> approved (product goes live again; clears any prior rejection reason). */
+export const restoreAdminProduct: RequestHandler = async (req, res) => {
+  const target = await findProductOrThrow(paramId(req));
+  const updated = await Product.findOneAndUpdate(
+    { _id: target._id, status: "archived" },
+    { $set: { status: "approved" }, $unset: { rejectionReason: "" } },
+    { new: true, runValidators: true },
+  ).lean<IProduct>();
+  if (!updated) {
+    throw new ApiError(409, "Only archived products can be restored");
+  }
+  res.status(200).json({
+    success: true,
+    message: "Product restored",
+    data: toProductResponse(updated),
+  });
+};
+
 /**
  * Hard delete (admin): removes the document and best-effort deletes the
  * private Blob file. Blob failures are logged by pathname only and never

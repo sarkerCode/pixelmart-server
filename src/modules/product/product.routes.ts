@@ -8,6 +8,7 @@ import {
   getAdminProduct,
   listAdminProducts,
   rejectProduct,
+  restoreAdminProduct,
 } from "./adminProduct.controller";
 import {
   archiveProduct,
@@ -28,6 +29,7 @@ productRouter.get("/admin/:id", verifyToken, verifyAdmin, getAdminProduct);
 productRouter.patch("/admin/:id/approve", verifyToken, verifyAdmin, approveProduct);
 productRouter.patch("/admin/:id/reject", verifyToken, verifyAdmin, rejectProduct);
 productRouter.patch("/admin/:id/archive", verifyToken, verifyAdmin, archiveAdminProduct);
+productRouter.patch("/admin/:id/restore", verifyToken, verifyAdmin, restoreAdminProduct);
 productRouter.delete("/admin/:id", verifyToken, verifyAdmin, deleteAdminProduct);
 productRouter.get("/me", verifyToken, verifySeller, listMyProducts);
 productRouter.get("/me/:id", verifyToken, verifySeller, getMyProduct);
