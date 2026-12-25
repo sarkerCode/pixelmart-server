@@ -4,6 +4,8 @@ Last updated: 2026-12-22 (C30 session sync). Canonical plan: `C:\Users\RuKu\.ope
 
 ## Last completed
 
+- **Admin profile edit section (2026-12-25, ad-hoc; client-side, no server change)** — client commit `2b7ca67` (committed locally, **not pushed**; deployed prod via CLI): new `/dashboard/admin/profile` reusing `ProfileSettings` against the existing `PATCH /api/users/me` (verifyToken-only, so admin was always allowed server-side — only the UI section was missing), plus a Profile sidebar item in the Admin console group. Playwright-verified local + prod (edit saves, persists, reverted). See client `PROJECT_STATUS.md`.
+
 - **Admin restore archived product (2026-12-25, ad-hoc)** — commit `200d1f2` `feat(server): restore archived products to approved` + client companion `518b67e` (committed locally, **not pushed**; both deployed prod via CLI, server first). New `PATCH /api/products/admin/:id/restore` (verifyAdmin): archived → approved, clears `rejectionReason`, 409 when not archived; README endpoint list updated. Client archived rows show Restore instead of only Delete. Verified: `tsc --noEmit` + `build` + 14/14 tests; local + prod flow on "Silhouette Icon Set" (restore 200 → public 200 → re-restore 409 → re-archive 200 → public 404, left archived). See client `PROJECT_STATUS.md`.
 
 - **Google sign-up on register page (2026-12-25, ad-hoc; client-side, no server change)** — client commit `0b189bb` (owner instructed), deployed live via CLI: register page mirrors login with "Continue with Google" + divider (existing server OAuth config in client `lib/auth.ts`); first-time Google users are account-created server-side by Better Auth and land on `/login` signed in. Prod verified (button visible, OAuth flow starts). See client `PROJECT_STATUS.md`.
